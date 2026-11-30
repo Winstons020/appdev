@@ -49,7 +49,7 @@ export function TabBar({ state, emitter, navigateToTab, insets, items, sidebar =
         key={item.name}
         accessibilityRole="tab"
         accessibilityLabel={item.label}
-        accessibilityState={{ selected: focused }}
+        aria-selected={focused}
         onPress={onPress}
         style={({ pressed }) => [
           sidebar ? styles.sideItem : styles.bottomItem,
@@ -67,7 +67,7 @@ export function TabBar({ state, emitter, navigateToTab, insets, items, sidebar =
 
   if (sidebar) {
     return (
-      <View style={[styles.sidebar, { paddingTop: insets.top + spacing.xl }]} accessibilityRole="tablist">
+      <View style={[styles.sidebar, { paddingTop: insets.top + spacing.xl }]}>
         <View style={styles.brand}>
           <LetterMark size={32} />
           <View>
@@ -75,7 +75,9 @@ export function TabBar({ state, emitter, navigateToTab, insets, items, sidebar =
             {sidebarCaption ? <AppText variant="caption">{sidebarCaption}</AppText> : null}
           </View>
         </View>
-        {buttons}
+        <View style={styles.sideList} accessibilityRole="tablist">
+          {buttons}
+        </View>
       </View>
     );
   }
@@ -121,6 +123,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     marginBottom: spacing.xl,
   },
+  sideList: { gap: spacing.xs },
   sideItem: {
     flexDirection: 'row',
     alignItems: 'center',

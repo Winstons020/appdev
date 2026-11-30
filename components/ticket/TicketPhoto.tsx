@@ -32,7 +32,7 @@ export function TicketPhoto({ path }: { path: string }) {
   if (!url) {
     return (
       <View style={[styles.frame, styles.center]}>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.accent} accessibilityLabel="Loading photo" />
       </View>
     );
   }

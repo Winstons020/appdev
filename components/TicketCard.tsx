@@ -27,7 +27,6 @@ export function TicketCard({ ticket, onPress, variant = 'tenant' }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${ticket.ticket_number}, ${ticket.title}`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >

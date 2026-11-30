@@ -91,7 +91,6 @@ export function NotificationsScreen() {
           <Pressable
             key={n.notification_id}
             accessibilityRole="button"
-            accessibilityLabel={`${n.is_read ? '' : 'Unread. '}${n.message}`}
             onPress={() => open(n)}
             style={({ pressed }) => [styles.item, !n.is_read && styles.unread, pressed && styles.pressed]}
           >

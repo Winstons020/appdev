@@ -24,8 +24,8 @@ export function LoadState({
   }
   if (loading) {
     return (
-      <View style={[styles.box, styles.center]} accessibilityRole="progressbar" accessibilityLabel="Loading">
-        <ActivityIndicator color={colors.accent} size="large" />
+      <View style={[styles.box, styles.center]}>
+        <ActivityIndicator color={colors.accent} size="large" accessibilityLabel="Loading" />
       </View>
     );
   }

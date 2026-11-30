@@ -35,8 +35,8 @@ export function SelectField({
       <AppText variant="label">{label}</AppText>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
-        accessibilityState={{ disabled }}
+        aria-label={`${label}: ${selected?.label ?? placeholder}`}
+        aria-disabled={disabled}
         disabled={disabled}
         onPress={() => setOpen(true)}
         style={[styles.field, !!error && styles.invalid, disabled && styles.disabled]}
@@ -65,7 +65,7 @@ export function SelectField({
                   <Pressable
                     key={option.value}
                     accessibilityRole="radio"
-                    accessibilityState={{ checked: isSelected }}
+                    aria-checked={isSelected}
                     onPress={() => {
                       onChange(option.value);
                       setOpen(false);

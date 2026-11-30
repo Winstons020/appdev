@@ -53,7 +53,6 @@ export default function TenantHomeScreen() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Report a problem"
         onPress={() => router.push('/tenant/tickets/new')}
         style={({ pressed }) => [styles.report, pressed && styles.reportPressed]}
       >
@@ -97,7 +96,6 @@ export default function TenantHomeScreen() {
                 <Pressable
                   key={ticket.report_id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${ticket.ticket_number}, ${ticket.title}`}
                   onPress={() => router.push(`/tenant/tickets/${ticket.report_id}`)}
                   style={[styles.row, index > 0 && styles.rowDivider]}
                 >

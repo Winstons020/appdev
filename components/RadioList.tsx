@@ -25,7 +25,7 @@ export function RadioList<T extends string>({ label, options, value, onChange }:
             <Pressable
               key={option.value}
               accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               onPress={() => onChange(option.value)}
               style={[styles.option, selected && styles.selected]}
             >
