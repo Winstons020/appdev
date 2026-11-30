@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { PopupNotifier } from '@/components/PopupNotifier';
 import { NoProfileScreen } from '@/components/screens/NoProfileScreen';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 
@@ -43,26 +44,29 @@ function RootNavigator() {
   const role = status === 'signedIn' ? profile?.role : undefined;
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'recovering'}>
-        <Stack.Screen name="reset-password" options={{ title: 'Set a new password' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={role === 'tenant'}>
-        <Stack.Screen name="tenant" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === 'technician'}>
-        <Stack.Screen name="technician" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === 'admin'}>
-        <Stack.Screen name="admin" />
-      </Stack.Protected>
-      <Stack.Protected guard={role === 'management'}>
-        <Stack.Screen name="management" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      {status === 'signedIn' ? <PopupNotifier /> : null}
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'recovering'}>
+          <Stack.Screen name="reset-password" options={{ title: 'Set a new password' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={role === 'tenant'}>
+          <Stack.Screen name="tenant" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === 'technician'}>
+          <Stack.Screen name="technician" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === 'admin'}>
+          <Stack.Screen name="admin" />
+        </Stack.Protected>
+        <Stack.Protected guard={role === 'management'}>
+          <Stack.Screen name="management" />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }

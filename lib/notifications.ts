@@ -1,5 +1,7 @@
+import type { Href } from 'expo-router';
+
 import { supabase } from '@/lib/supabase';
-import type { Notification } from '@/types/database';
+import type { Notification, Role } from '@/types/database';
 
 // RLS only returns the logged-in user's own notifications.
 export async function listNotifications(): Promise<Notification[]> {
@@ -35,4 +37,14 @@ export async function markAllRead(type?: Notification['type']): Promise<void> {
   if (type) query = query.eq('type', type);
   const { error } = await query;
   if (error) throw error;
+}
+
+// Where a notification opens, for each role. Used by the list and by browser pop-ups.
+export function notificationTarget(notification: Notification, role: Role): Href | null {
+  if (notification.announcement_id && role === 'tenant') return '/tenant/news';
+  if (!notification.report_id) return null;
+  if (role === 'tenant') return `/tenant/tickets/${notification.report_id}`;
+  if (role === 'technician') return `/technician/jobs/${notification.report_id}`;
+  if (role === 'admin') return `/admin/tickets/${notification.report_id}`;
+  return null;
 }

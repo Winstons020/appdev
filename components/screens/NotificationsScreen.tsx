@@ -13,23 +13,13 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAuth, useProfile } from '@/lib/auth-context';
 import { friendlyError } from '@/lib/errors';
 import { formatTimeAgo } from '@/lib/format';
-import { listNotifications, markAllRead, markRead } from '@/lib/notifications';
+import { listNotifications, markAllRead, markRead, notificationTarget } from '@/lib/notifications';
 import { useRealtime } from '@/lib/realtime';
 import { useLoader } from '@/lib/use-loader';
 import { colors, radius, spacing } from '@/theme';
 import type { Notification, Role } from '@/types/database';
 
 const icons = { status_change: 'refresh-cw', assignment: 'tool', announcement: 'volume-2' } as const;
-
-// Where a tapped notification opens, for each role.
-function targetFor(notification: Notification, role: Role): Href | null {
-  if (notification.announcement_id && role === 'tenant') return '/tenant/news';
-  if (!notification.report_id) return null;
-  if (role === 'tenant') return `/tenant/tickets/${notification.report_id}`;
-  if (role === 'technician') return `/technician/jobs/${notification.report_id}`;
-  if (role === 'admin') return `/admin/tickets/${notification.report_id}`;
-  return null;
-}
 
 const homeFor: Partial<Record<Role, Href>> = {
   tenant: '/tenant/home',
@@ -53,7 +43,7 @@ export function NotificationsScreen() {
     } catch (err) {
       setActionError(friendlyError(err));
     }
-    const target = targetFor(notification, profile.role);
+    const target = notificationTarget(notification, profile.role);
     if (target) router.push(target);
     else reload();
   };

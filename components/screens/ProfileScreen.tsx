@@ -5,6 +5,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PopupSetting } from '@/components/PopupSetting';
 import { Screen } from '@/components/Screen';
 import { roleLabel, signOut } from '@/lib/auth';
 import { useProfile } from '@/lib/auth-context';
@@ -45,6 +46,8 @@ export function ProfileScreen() {
         )}
         <Detail label="Email" value={profile.email} />
       </Card>
+
+      {profile.role !== 'management' ? <PopupSetting /> : null}
 
       <AppText variant="caption">
         Your details are managed by Tenant Relations. Contact them if something is wrong.
