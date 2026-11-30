@@ -5,8 +5,8 @@ import { colors, spacing } from '@/theme';
 
 export function LoadingScreen({ message = 'Loading…' }: { message?: string }) {
   return (
-    <View style={styles.container} accessibilityRole="progressbar" accessibilityLabel={message}>
-      <ActivityIndicator size="large" color={colors.accent} />
+    <View style={styles.container}>
+      <ActivityIndicator size="large" color={colors.accent} accessibilityLabel={message} />
       <AppText variant="caption">{message}</AppText>
     </View>
   );

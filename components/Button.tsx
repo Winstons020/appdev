@@ -19,7 +19,8 @@ export function Button({ label, onPress, variant = 'primary', loading = false, d
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      aria-disabled={inactive}
+      aria-busy={loading}
       disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => [
@@ -32,7 +33,7 @@ export function Button({ label, onPress, variant = 'primary', loading = false, d
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={textColor} />
+        <ActivityIndicator color={textColor} accessibilityLabel="Please wait" />
       ) : (
         <AppText variant={variant === 'link' ? 'label' : 'bodyStrong'} color={textColor}>
           {label}

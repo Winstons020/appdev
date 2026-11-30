@@ -23,7 +23,7 @@ export function ChoiceChips<T extends string>({ label, options, value, onChange,
             <Pressable
               key={option}
               accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               onPress={() => onChange(option)}
               style={[styles.chip, selected && styles.selected]}
             >

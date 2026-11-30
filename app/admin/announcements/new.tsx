@@ -13,6 +13,7 @@ import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
 import { ANNOUNCEMENT_TYPES, postAnnouncement } from '@/lib/announcements';
 import { friendlyError } from '@/lib/errors';
+import { listInWords, useFieldJump } from '@/lib/use-field-jump';
 import { colors, radius, spacing } from '@/theme';
 import type { AnnouncementType } from '@/types/database';
 
@@ -23,6 +24,8 @@ export default function NewAnnouncementScreen() {
   const [errors, setErrors] = useState<{ title?: string; content?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { scrollRef, track, jumpTo } = useFieldJump<'title' | 'content'>();
+  const missing = [errors.title ? 'Title' : null, errors.content ? 'Message' : null].filter((x): x is string => !!x);
 
   const handlePublish = async () => {
     const nextErrors = {
@@ -31,7 +34,10 @@ export default function NewAnnouncementScreen() {
     };
     setErrors(nextErrors);
     setFormError(null);
-    if (nextErrors.title || nextErrors.content) return;
+    if (nextErrors.title || nextErrors.content) {
+      jumpTo(nextErrors.title ? 'title' : 'content');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -45,32 +51,36 @@ export default function NewAnnouncementScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef}>
       <ScreenHeader title="New announcement" backTo="/admin/announcements" />
       <SegmentedControl label="Type" options={ANNOUNCEMENT_TYPES} value={type} onChange={setType} />
-      <TextField
-        label="Title"
-        placeholder="For example: Water supply stop on Thursday"
-        value={title}
-        onChangeText={(text) => {
-          setTitle(text);
-          setErrors((e) => ({ ...e, title: undefined }));
-        }}
-        error={errors.title}
-        maxLength={120}
-      />
-      <TextField
-        label="Message"
-        placeholder="What tenants need to know and do."
-        value={content}
-        onChangeText={(text) => {
-          setContent(text);
-          setErrors((e) => ({ ...e, content: undefined }));
-        }}
-        error={errors.content}
-        multiline
-        maxLength={2000}
-      />
+      <View {...track('title')}>
+        <TextField
+          label="Title"
+          placeholder="For example: Water supply stop on Thursday"
+          value={title}
+          onChangeText={(text) => {
+            setTitle(text);
+            setErrors((e) => ({ ...e, title: undefined }));
+          }}
+          error={errors.title}
+          maxLength={120}
+        />
+      </View>
+      <View {...track('content')}>
+        <TextField
+          label="Message"
+          placeholder="What tenants need to know and do."
+          value={content}
+          onChangeText={(text) => {
+            setContent(text);
+            setErrors((e) => ({ ...e, content: undefined }));
+          }}
+          error={errors.content}
+          multiline
+          maxLength={2000}
+        />
+      </View>
       {/* Only "All tenants" for now. The database column is ready for more groups later. */}
       <SelectField
         label="Send to"
@@ -86,6 +96,11 @@ export default function NewAnnouncementScreen() {
         </AppText>
       </View>
 
+      {missing.length > 0 ? (
+        <ErrorMessage
+          message={`Please fill in ${listInWords(missing)} before publishing. They are marked in red above.`}
+        />
+      ) : null}
       {formError ? <ErrorMessage message={formError} /> : null}
       <Button label="Publish announcement" onPress={handlePublish} loading={saving} />
     </Screen>

@@ -22,6 +22,6 @@ export function Pill({ label, tone }: { label: string; tone: keyof typeof status
 }
 
 const styles = StyleSheet.create({
-  pill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 3, alignSelf: 'flex-start' },
+  pill: { borderRadius: radius.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 3 },
   text: { fontSize: 12, lineHeight: 16 },
 });

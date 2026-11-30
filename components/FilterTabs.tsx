@@ -25,7 +25,7 @@ export function FilterTabs<T extends string>({ options, value, onChange }: Props
           <Pressable
             key={option.value}
             accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => onChange(option.value)}
             style={[styles.tab, selected && styles.selected]}
           >

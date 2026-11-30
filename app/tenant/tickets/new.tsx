@@ -14,10 +14,20 @@ import { useProfile } from '@/lib/auth-context';
 import { friendlyError } from '@/lib/errors';
 import type { PickedPhoto } from '@/lib/photo';
 import { CATEGORIES, PRIORITIES, createTicket, uploadTicketPhoto } from '@/lib/tickets';
+import { listInWords, useFieldJump } from '@/lib/use-field-jump';
 import { spacing } from '@/theme';
 import type { IssueCategory, Priority } from '@/types/database';
 
-type Errors = Partial<Record<'category' | 'title' | 'location' | 'description', string>>;
+type Field = 'category' | 'title' | 'location' | 'description';
+type Errors = Partial<Record<Field, string>>;
+
+const FIELD_ORDER: Field[] = ['category', 'title', 'location', 'description'];
+const fieldName: Record<Field, string> = {
+  category: 'Issue category',
+  title: 'Short title',
+  location: 'Where in the store',
+  description: 'Describe the problem',
+};
 
 export default function NewTicketScreen() {
   const profile = useProfile();
@@ -32,6 +42,8 @@ export default function NewTicketScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { scrollRef, track, jumpTo } = useFieldJump<Field>();
+  const missing = FIELD_ORDER.filter((field) => errors[field]);
 
   const change =
     <T,>(field: keyof Errors, setter: (value: T) => void) =>
@@ -51,7 +63,13 @@ export default function NewTicketScreen() {
     const nextErrors = validate();
     setErrors(nextErrors);
     setFormError(null);
-    if (Object.values(nextErrors).some(Boolean) || !category || !profile.store_id) return;
+    const firstProblem = FIELD_ORDER.find((field) => nextErrors[field]);
+    if (firstProblem) {
+      // The errors are shown next to each field, which may be off screen. Take the user there.
+      jumpTo(firstProblem);
+      return;
+    }
+    if (!category || !profile.store_id) return;
 
     setSaving(true);
     let photoPath: string | null = null;
@@ -82,44 +100,57 @@ export default function NewTicketScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef}>
       <ScreenHeader title="New maintenance report" backTo="/tenant/tickets" />
 
-      <ChoiceChips
-        label="Issue category"
-        options={CATEGORIES}
-        value={category}
-        onChange={change('category', setCategory)}
-        error={errors.category}
-      />
-      <TextField
-        label="Short title"
-        placeholder="For example: AC not cooling in fitting room 2"
-        value={title}
-        onChangeText={change('title', setTitle)}
-        error={errors.title}
-        maxLength={80}
-      />
-      <TextField
-        label="Where in the store?"
-        placeholder="For example: Fitting room 2"
-        value={location}
-        onChangeText={change('location', setLocation)}
-        error={errors.location}
-        maxLength={80}
-      />
-      <TextField
-        label="Describe the problem"
-        placeholder="What is wrong, since when, and how it affects your store."
-        value={description}
-        onChangeText={change('description', setDescription)}
-        error={errors.description}
-        multiline
-        maxLength={1000}
-      />
+      <View {...track('category')}>
+        <ChoiceChips
+          label="Issue category"
+          options={CATEGORIES}
+          value={category}
+          onChange={change('category', setCategory)}
+          error={errors.category}
+        />
+      </View>
+      <View {...track('title')}>
+        <TextField
+          label="Short title"
+          placeholder="For example: AC not cooling in fitting room 2"
+          value={title}
+          onChangeText={change('title', setTitle)}
+          error={errors.title}
+          maxLength={80}
+        />
+      </View>
+      <View {...track('location')}>
+        <TextField
+          label="Where in the store?"
+          placeholder="For example: Fitting room 2"
+          value={location}
+          onChangeText={change('location', setLocation)}
+          error={errors.location}
+          maxLength={80}
+        />
+      </View>
+      <View {...track('description')}>
+        <TextField
+          label="Describe the problem"
+          placeholder="What is wrong, since when, and how it affects your store."
+          value={description}
+          onChangeText={change('description', setDescription)}
+          error={errors.description}
+          multiline
+          maxLength={1000}
+        />
+      </View>
       <SegmentedControl label="Priority" options={PRIORITIES} value={priority} onChange={setPriority} />
       <PhotoPicker value={photo} onChange={setPhoto} />
 
+      {missing.length > 0 ? (
+        <ErrorMessage
+          message={`Please fill in ${missing.length === 1 ? '1 thing' : `${missing.length} things`} before sending: ${listInWords(missing.map((f) => fieldName[f]))}. They are marked in red above.`}
+        />
+      ) : null}
       {formError ? <ErrorMessage message={formError} /> : null}
 
       <View style={styles.submit}>

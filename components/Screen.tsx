@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { ScrollViewRef } from '@/lib/use-field-jump';
 import { colors, layout, spacing } from '@/theme';
 
 type Props = {
@@ -9,10 +10,12 @@ type Props = {
   // Most screens scroll. Lists that scroll by themselves pass false.
   scroll?: boolean;
   background?: string;
+  // Lets a form scroll the page, for example to a field that needs fixing.
+  scrollRef?: RefObject<ScrollViewRef | null>;
 };
 
 // Page wrapper: safe area at the top, page padding, and a max width on desktop.
-export function Screen({ children, scroll = true, background = colors.background }: Props) {
+export function Screen({ children, scroll = true, background = colors.background, scrollRef }: Props) {
   const insets = useSafeAreaInsets();
   const padding = { paddingTop: insets.top + spacing.lg };
 
@@ -22,9 +25,12 @@ export function Screen({ children, scroll = true, background = colors.background
 
   return (
     <ScrollView
+      ref={scrollRef}
       style={[styles.fill, { backgroundColor: background }]}
       contentContainerStyle={[padding, styles.content, styles.scrollContent]}
       keyboardShouldPersistTaps="handled"
+      // Lets keyboard users focus and scroll pages that have no buttons (web).
+      tabIndex={0}
     >
       {children}
     </ScrollView>
