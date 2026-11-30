@@ -85,10 +85,11 @@ $$;
 alter table public.maintenance_reports disable trigger user;
 alter table public.announcements disable trigger user;
 
--- 3. Tickets. "age" = how long ago the ticket was created.
+-- 3. Tickets. "age" = how long ago the store sent it. Pending tickets have no priority yet:
+--    Tenant Relations sets it when approving. "wish" = the store's suggested deadline.
 insert into public.maintenance_reports (
-  report_id, store_id, reported_by, handled_by, issue_category, title, location,
-  description, priority, status, created_at, completed_at, closed_at, sla_due_at
+  report_id, store_id, reported_by, handled_by, issue_category, title, location, description,
+  priority, suggested_deadline, status, created_at, fixed_at, completed_at, sla_due_at
 )
 overriding system value
 select
@@ -96,161 +97,165 @@ select
   s.store_id,
   pg_temp.uid(t.reporter),
   pg_temp.uid(t.technician),
-  t.category, t.title, t.location, t.description, t.priority, t.status,
+  t.category, t.title, t.location, t.description,
+  t.priority,
+  now() - t.age + t.wish,
+  t.status,
   now() - t.age,
-  now() - t.completed_ago,
-  now() - t.closed_ago,
+  now() - t.fixed_ago,
+  now() - t.complete_ago,
   now() - t.age + make_interval(hours => public.sla_hours(t.priority))
 from (values
   (1001, 'UNIQLO', 'sari.wijaya@uniqlo-bsd.co.id', 'budi.santoso@aeonmall-bsd.co.id',
    'Air conditioner', 'AC not cooling in fitting room 2', 'Fitting room 2',
    'The AC in fitting room 2 is blowing warm air since this morning. Customers are complaining.',
-   'High', 'closed', interval '20 days', interval '19 days 21:00', interval '19 days 18:00'),
+   'High', interval '4 hours', 'complete', interval '20 days', interval '19 days 21:00', interval '5 days 21:00'),
   (1002, 'UNIQLO', 'sari.wijaya@uniqlo-bsd.co.id', 'budi.santoso@aeonmall-bsd.co.id',
    'Air conditioner', 'AC dripping water near stockroom', 'Stockroom door',
    'Water is dripping from the AC above the stockroom door. The floor is wet and slippery.',
-   'Medium', 'closed', interval '12 days', interval '11 days 18:00', interval '11 days 10:00'),
+   'Medium', interval '1 day', 'complete', interval '18 days', interval '17 days 18:00', interval '3 days 18:00'),
   (1003, 'UNIQLO', 'sari.wijaya@uniqlo-bsd.co.id', 'budi.santoso@aeonmall-bsd.co.id',
    'Air conditioner', 'AC still warm in fitting room 2', 'Fitting room 2',
    'The AC in fitting room 2 is warm again. Same problem as last time.',
-   'High', 'reopened', interval '3 days', null, null),
+   'High', interval '1 day', 'reopened', interval '3 days', null, null),
   (1004, 'UNIQLO', 'sari.wijaya@uniqlo-bsd.co.id', null,
    'Lighting', 'Flickering light near cashier', 'Cashier 1',
    'The ceiling light above cashier 1 keeps flickering. It is hard for staff to see.',
-   'Medium', 'pending', interval '2 hours', null, null),
+   null, interval '3 days', 'pending', interval '2 hours', null, null),
   (1005, 'UNIQLO', 'sari.wijaya@uniqlo-bsd.co.id', 'budi.santoso@aeonmall-bsd.co.id',
    'Door / lock', 'Back door lock is stuck', 'Back door',
    'The key does not turn in the back door lock. Staff cannot lock the store at night.',
-   'High', 'completed', interval '1 day', interval '21:00', null),
+   'High', interval '12 hours', 'fixed', interval '1 day', interval '21:00', null),
   (1006, 'Gramedia', 'andi.pratama@gramedia-bsd.co.id', null,
    'Plumbing', 'Water leak from ceiling near entrance', 'Entrance, near the book shelves',
    'Water is dripping onto the book shelves near the entrance. We moved the books for now.',
-   'High', 'pending', interval '6 hours', null, null),
+   null, interval '6 hours', 'pending', interval '6 hours', null, null),
   (1007, 'Gramedia', 'andi.pratama@gramedia-bsd.co.id', 'agus.hidayat@aeonmall-bsd.co.id',
    'Electrical', 'Power socket not working at counter', 'Cashier counter',
    'The power socket under the cashier counter has no power. We use an extension cable for now.',
-   'Low', 'in_progress', interval '2 days', null, null),
+   'Low', interval '7 days', 'ongoing', interval '2 days', null, null),
   (1008, 'Gramedia', 'andi.pratama@gramedia-bsd.co.id', 'agus.hidayat@aeonmall-bsd.co.id',
    'Lighting', 'Display shelf light is off', 'Shelf row C',
    'The light strip on display shelf row C is not turning on.',
-   'Low', 'closed', interval '9 days', interval '8 days 19:00', interval '8 days 12:00'),
+   'Low', interval '7 days', 'complete', interval '20 days', interval '19 days 19:00', interval '5 days 19:00'),
   (1009, 'Sushi Tei', 'dewi.lestari@sushitei-bsd.co.id', 'agus.hidayat@aeonmall-bsd.co.id',
    'Electrical', 'Kitchen exhaust fan very noisy', 'Kitchen',
    'The kitchen exhaust fan is making a loud grinding noise when it runs.',
-   'Medium', 'assigned', interval '1 day 06:00', null, null),
+   'Medium', interval '1 day', 'approved', interval '1 day 06:00', null, null),
   (1010, 'Sushi Tei', 'dewi.lestari@sushitei-bsd.co.id', 'budi.santoso@aeonmall-bsd.co.id',
    'Plumbing', 'Leaking sink in staff pantry', 'Staff pantry',
    'Water is leaking from under the sink in the staff pantry.',
-   'Medium', 'completed', interval '4 days', interval '3 days 17:00', null),
+   'Medium', interval '3 days', 'fixed', interval '4 days', interval '3 days 17:00', null),
   (1011, 'Sushi Tei', 'dewi.lestari@sushitei-bsd.co.id', 'budi.santoso@aeonmall-bsd.co.id',
    'Door / lock', 'Shutter door hard to open', 'Front shutter',
    'The front shutter door is very heavy and gets stuck halfway when we open the store.',
-   'High', 'in_progress', interval '5 hours', null, null),
+   'High', interval '4 hours', 'ongoing', interval '5 hours', null, null),
   (1012, 'Sushi Tei', 'dewi.lestari@sushitei-bsd.co.id', 'lina.marlina@aeonmall-bsd.co.id',
    'Other', 'Grease spill on service corridor floor', 'Service corridor behind kitchen',
    'There is a large grease spill on the service corridor floor. Someone could slip.',
-   'High', 'assigned', interval '1 hour', null, null)
+   'High', interval '2 hours', 'approved', interval '1 hour', null, null)
 ) as t (id, store, reporter, technician, category, title, location, description,
-        priority, status, age, completed_ago, closed_ago)
+        priority, wish, status, age, fixed_ago, complete_ago)
 join public.stores s on s.store_name = t.store;
 
 select setval(pg_get_serial_sequence('public.maintenance_reports', 'report_id'), 1012);
 
--- 4. Ticket history. "ago" = how long ago the change happened.
-insert into public.report_updates (report_id, updated_by, old_status, new_status, note, created_at)
-select h.report_id, pg_temp.uid(h.by_email), h.old_status, h.new_status, h.note, now() - h.ago
+-- 4. Ticket history. "ago" = how long ago the change happened. A null author means the
+--    daily job made the change (fixed for 14 days -> complete).
+insert into public.report_updates (report_id, updated_by, old_status, new_status, note, new_priority, created_at)
+select h.report_id, pg_temp.uid(h.by_email), h.old_status, h.new_status, h.note, h.new_priority, now() - h.ago
 from (values
-  (1001, 'sari.wijaya@uniqlo-bsd.co.id',    null,          'pending',     null, interval '20 days'),
-  (1001, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    'Budi from Engineering will check it.', interval '19 days 23:30'),
-  (1001, 'budi.santoso@aeonmall-bsd.co.id', 'assigned',    'in_progress', 'Technician on the way.', interval '19 days 23:00'),
-  (1001, 'budi.santoso@aeonmall-bsd.co.id', 'in_progress', 'completed',   'Cleaned the filter and refilled the gas.', interval '19 days 21:00'),
-  (1001, 'sari.wijaya@uniqlo-bsd.co.id',    'completed',   'closed',      null, interval '19 days 18:00'),
+  (1001, 'sari.wijaya@uniqlo-bsd.co.id',    null,       'pending',  null, null, interval '20 days'),
+  (1001, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', 'Budi from Engineering will check it.', 'High', interval '19 days 23:30'),
+  (1001, 'budi.santoso@aeonmall-bsd.co.id', 'approved', 'ongoing',  'Technician on the way.', null, interval '19 days 23:00'),
+  (1001, 'budi.santoso@aeonmall-bsd.co.id', 'ongoing',  'fixed',    'Cleaned the filter and refilled the gas.', null, interval '19 days 21:00'),
+  (1001, null,                              'fixed',    'complete', null, null, interval '5 days 21:00'),
 
-  (1002, 'sari.wijaya@uniqlo-bsd.co.id',    null,          'pending',     null, interval '12 days'),
-  (1002, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    'Budi will come after lunch.', interval '11 days 22:00'),
-  (1002, 'budi.santoso@aeonmall-bsd.co.id', 'assigned',    'in_progress', null, interval '11 days 20:00'),
-  (1002, 'budi.santoso@aeonmall-bsd.co.id', 'in_progress', 'completed',   'Cleared the blocked drain pipe.', interval '11 days 18:00'),
-  (1002, 'sari.wijaya@uniqlo-bsd.co.id',    'completed',   'closed',      null, interval '11 days 10:00'),
+  (1002, 'sari.wijaya@uniqlo-bsd.co.id',    null,       'pending',  null, null, interval '18 days'),
+  (1002, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', 'Budi will come after lunch.', 'Medium', interval '17 days 22:00'),
+  (1002, 'budi.santoso@aeonmall-bsd.co.id', 'approved', 'ongoing',  null, null, interval '17 days 20:00'),
+  (1002, 'budi.santoso@aeonmall-bsd.co.id', 'ongoing',  'fixed',    'Cleared the blocked drain pipe.', null, interval '17 days 18:00'),
+  (1002, null,                              'fixed',    'complete', null, null, interval '3 days 18:00'),
 
-  (1003, 'sari.wijaya@uniqlo-bsd.co.id',    null,          'pending',     null, interval '3 days'),
-  (1003, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    'Budi is on it.', interval '2 days 23:40'),
-  (1003, 'budi.santoso@aeonmall-bsd.co.id', 'assigned',    'in_progress', 'Technician on the way.', interval '2 days 23:00'),
-  (1003, 'budi.santoso@aeonmall-bsd.co.id', 'in_progress', 'completed',   'Reset the AC unit. It is cooling again.', interval '2 days 20:00'),
-  (1003, 'sari.wijaya@uniqlo-bsd.co.id',    'completed',   'reopened',    'Still blowing warm air after one day.', interval '1 day 02:00'),
+  (1003, 'sari.wijaya@uniqlo-bsd.co.id',    null,       'pending',  null, null, interval '3 days'),
+  (1003, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', 'Budi is on it.', 'High', interval '2 days 23:40'),
+  (1003, 'budi.santoso@aeonmall-bsd.co.id', 'approved', 'ongoing',  'Technician on the way.', null, interval '2 days 23:00'),
+  (1003, 'budi.santoso@aeonmall-bsd.co.id', 'ongoing',  'fixed',    'Reset the AC unit. It is cooling again.', null, interval '2 days 20:00'),
+  (1003, 'sari.wijaya@uniqlo-bsd.co.id',    'fixed',    'reopened', 'Still blowing warm air after one day.', null, interval '1 day 02:00'),
 
-  (1004, 'sari.wijaya@uniqlo-bsd.co.id',    null,          'pending',     null, interval '2 hours'),
+  (1004, 'sari.wijaya@uniqlo-bsd.co.id',    null,       'pending',  null, null, interval '2 hours'),
 
-  (1005, 'sari.wijaya@uniqlo-bsd.co.id',    null,          'pending',     null, interval '1 day'),
-  (1005, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    null, interval '23:45'),
-  (1005, 'budi.santoso@aeonmall-bsd.co.id', 'assigned',    'in_progress', 'Technician on the way.', interval '23:00'),
-  (1005, 'budi.santoso@aeonmall-bsd.co.id', 'in_progress', 'completed',   'Oiled and adjusted the lock. Please test it.', interval '21:00'),
+  (1005, 'sari.wijaya@uniqlo-bsd.co.id',    null,       'pending',  null, null, interval '1 day'),
+  (1005, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', null, 'High', interval '23:45'),
+  (1005, 'budi.santoso@aeonmall-bsd.co.id', 'approved', 'ongoing',  'Technician on the way.', null, interval '23:00'),
+  (1005, 'budi.santoso@aeonmall-bsd.co.id', 'ongoing',  'fixed',    'Oiled and adjusted the lock. Please test it.', null, interval '21:00'),
 
-  (1006, 'andi.pratama@gramedia-bsd.co.id', null,          'pending',     null, interval '6 hours'),
+  (1006, 'andi.pratama@gramedia-bsd.co.id', null,       'pending',  null, null, interval '6 hours'),
 
-  (1007, 'andi.pratama@gramedia-bsd.co.id', null,          'pending',     null, interval '2 days'),
-  (1007, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    'Agus from Electrical will check the socket.', interval '1 day 22:00'),
-  (1007, 'agus.hidayat@aeonmall-bsd.co.id', 'assigned',    'in_progress', 'Waiting for a new socket. Will finish tomorrow.', interval '1 day 03:00'),
+  (1007, 'andi.pratama@gramedia-bsd.co.id', null,       'pending',  null, null, interval '2 days'),
+  (1007, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', 'Agus from Electrical will check the socket.', 'Low', interval '1 day 22:00'),
+  (1007, 'agus.hidayat@aeonmall-bsd.co.id', 'approved', 'ongoing',  'Waiting for a new socket. Will finish tomorrow.', null, interval '1 day 03:00'),
 
-  (1008, 'andi.pratama@gramedia-bsd.co.id', null,          'pending',     null, interval '9 days'),
-  (1008, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    null, interval '8 days 23:00'),
-  (1008, 'agus.hidayat@aeonmall-bsd.co.id', 'assigned',    'in_progress', null, interval '8 days 20:00'),
-  (1008, 'agus.hidayat@aeonmall-bsd.co.id', 'in_progress', 'completed',   'Replaced the LED strip.', interval '8 days 19:00'),
-  (1008, 'andi.pratama@gramedia-bsd.co.id', 'completed',   'closed',      null, interval '8 days 12:00'),
+  (1008, 'andi.pratama@gramedia-bsd.co.id', null,       'pending',  null, null, interval '20 days'),
+  (1008, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', null, 'Low', interval '19 days 23:00'),
+  (1008, 'agus.hidayat@aeonmall-bsd.co.id', 'approved', 'ongoing',  null, null, interval '19 days 20:00'),
+  (1008, 'agus.hidayat@aeonmall-bsd.co.id', 'ongoing',  'fixed',    'Replaced the LED strip.', null, interval '19 days 19:00'),
+  (1008, null,                              'fixed',    'complete', null, null, interval '5 days 19:00'),
 
-  (1009, 'dewi.lestari@sushitei-bsd.co.id', null,          'pending',     null, interval '1 day 06:00'),
-  (1009, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    'Agus will check the fan motor.', interval '1 day 04:40'),
+  (1009, 'dewi.lestari@sushitei-bsd.co.id', null,       'pending',  null, null, interval '1 day 06:00'),
+  (1009, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', 'Agus will check the fan motor.', 'Medium', interval '1 day 04:40'),
 
-  (1010, 'dewi.lestari@sushitei-bsd.co.id', null,          'pending',     null, interval '4 days'),
-  (1010, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    null, interval '3 days 23:00'),
-  (1010, 'budi.santoso@aeonmall-bsd.co.id', 'assigned',    'in_progress', null, interval '3 days 20:00'),
-  (1010, 'budi.santoso@aeonmall-bsd.co.id', 'in_progress', 'completed',   'Replaced the seal under the sink.', interval '3 days 17:00'),
+  (1010, 'dewi.lestari@sushitei-bsd.co.id', null,       'pending',  null, null, interval '4 days'),
+  (1010, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', null, 'Medium', interval '3 days 23:00'),
+  (1010, 'budi.santoso@aeonmall-bsd.co.id', 'approved', 'ongoing',  null, null, interval '3 days 20:00'),
+  (1010, 'budi.santoso@aeonmall-bsd.co.id', 'ongoing',  'fixed',    'Replaced the seal under the sink.', null, interval '3 days 17:00'),
 
-  (1011, 'dewi.lestari@sushitei-bsd.co.id', null,          'pending',     null, interval '5 hours'),
-  (1011, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    null, interval '04:40'),
-  (1011, 'budi.santoso@aeonmall-bsd.co.id', 'assigned',    'in_progress', 'Technician on the way.', interval '03:30'),
+  (1011, 'dewi.lestari@sushitei-bsd.co.id', null,       'pending',  null, null, interval '5 hours'),
+  (1011, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', null, 'High', interval '04:40'),
+  (1011, 'budi.santoso@aeonmall-bsd.co.id', 'approved', 'ongoing',  'Technician on the way.', null, interval '03:30'),
 
-  (1012, 'dewi.lestari@sushitei-bsd.co.id', null,          'pending',     null, interval '1 hour'),
-  (1012, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',     'assigned',    'Lina from Housekeeping is coming to clean it.', interval '00:45')
-) as h (report_id, by_email, old_status, new_status, note, ago);
+  (1012, 'dewi.lestari@sushitei-bsd.co.id', null,       'pending',  null, null, interval '1 hour'),
+  (1012, 'rina.kusuma@aeonmall-bsd.co.id',  'pending',  'approved', 'Lina from Housekeeping is coming to clean it.', 'High', interval '00:45')
+) as h (report_id, by_email, old_status, new_status, note, new_priority, ago);
 
 update public.maintenance_reports r
    set updated_at = (select max(u.created_at) from public.report_updates u where u.report_id = r.report_id);
 
 -- 5. Announcements
-insert into public.announcements (posted_by, type, title, content, created_at)
-select pg_temp.uid('rina.kusuma@aeonmall-bsd.co.id'), a.type, a.title, a.content, now() - a.ago
+insert into public.announcements (posted_by, category, is_important, title, content, created_at)
+select pg_temp.uid('rina.kusuma@aeonmall-bsd.co.id'), a.category, a.important, a.title, a.content, now() - a.ago
 from (values
-  ('General', 'Fire drill completed',
+  ('Safety', false, 'Fire drill completed',
    'Thank you for joining the fire drill. The next drill is in February.', interval '25 days'),
-  ('General', 'Tenant Wi-Fi maintenance on Sunday night',
+  ('Operations', false, 'Tenant Wi-Fi maintenance on Sunday night',
    'Tenant Wi-Fi will be down from 23:00 to 01:00. Card machines on mobile data are not affected.', interval '6 days'),
-  ('Event', 'Year-end sale starts 1 December',
+  ('Event & promotion', false, 'Year-end sale starts 1 December',
    'All tenants please prepare sale signs. Mall opening hours extend to 23:00 from 1 to 31 December.', interval '2 days'),
-  ('Important', 'Water supply stop on Thursday',
+  ('Maintenance', true, 'Water supply stop on Thursday',
    'Water will be off from 06:00 to 09:00 for pipe repair on all floors. Please prepare enough water for your store.', interval '1 day')
-) as a (type, title, content, ago);
+) as a (category, important, title, content, ago);
 
 -- 6. Notifications, built from the history above with the same rules the
 --    triggers use. Anything older than 1 day (3 days for announcements) is read.
 insert into public.notifications (user_id, report_id, message, type, is_read, created_at)
 select r.reported_by, r.report_id,
-       r.ticket_number || ' is now ' || replace(u.new_status, '_', ' ') || ': ' || r.title,
+       r.ticket_number || ' is now ' || u.new_status || ': ' || r.title,
        'status_change', u.created_at < now() - interval '1 day', u.created_at
 from public.report_updates u
 join public.maintenance_reports r on r.report_id = u.report_id
-join public.users p on p.user_id = u.updated_by
-where u.old_status is not null and p.role <> 'tenant';
+left join public.users p on p.user_id = u.updated_by
+where u.old_status is not null and (p.role is null or p.role <> 'tenant');
 
 insert into public.notifications (user_id, report_id, message, type, is_read, created_at)
 select r.handled_by, r.report_id, 'New job ' || r.ticket_number || ': ' || r.title,
        'assignment', u.created_at < now() - interval '1 day', u.created_at
 from public.report_updates u
 join public.maintenance_reports r on r.report_id = u.report_id
-where u.new_status = 'assigned';
+where u.new_status = 'approved';
 
 insert into public.notifications (user_id, report_id, message, type, is_read, created_at)
 select p.user_id, r.report_id,
-       r.ticket_number || ' was reopened by the tenant: ' || u.note,
+       r.ticket_number || ' was reopened by the store: ' || u.note,
        'status_change', false, u.created_at
 from public.report_updates u
 join public.maintenance_reports r on r.report_id = u.report_id

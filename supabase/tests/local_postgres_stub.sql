@@ -35,8 +35,9 @@ create table auth.identities (
   email text generated always as (lower(identity_data->>'email')) stored);
 create schema extensions;
 create extension pgcrypto schema extensions;
+-- Same as Supabase: no login (empty claims) gives null instead of an error.
 create function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claims', true)::json->>'sub', '')::uuid
+  select nullif(nullif(current_setting('request.jwt.claims', true), '')::json->>'sub', '')::uuid
 $$;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
