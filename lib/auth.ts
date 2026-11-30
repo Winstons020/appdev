@@ -40,7 +40,10 @@ export async function getProfile(userId: string): Promise<Profile | null> {
   return data;
 }
 
-export const homeForRole: Record<Role, '/tenant/home' | '/technician/jobs' | '/admin/tickets' | '/management/dashboard'> = {
+export const homeForRole: Record<
+  Role,
+  '/tenant/home' | '/technician/jobs' | '/admin/tickets' | '/management/dashboard'
+> = {
   tenant: '/tenant/home',
   technician: '/technician/jobs',
   admin: '/admin/tickets',

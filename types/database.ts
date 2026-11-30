@@ -4,13 +4,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Role = 'tenant' | 'admin' | 'technician' | 'management';
-export type IssueCategory =
-  | 'Air conditioner'
-  | 'Lighting'
-  | 'Plumbing'
-  | 'Electrical'
-  | 'Door / lock'
-  | 'Other';
+export type IssueCategory = 'Air conditioner' | 'Lighting' | 'Plumbing' | 'Electrical' | 'Door / lock' | 'Other';
 export type Priority = 'Low' | 'Medium' | 'High';
 export type TicketStatus = 'pending' | 'assigned' | 'in_progress' | 'completed' | 'closed' | 'reopened';
 export type AnnouncementType = 'Important' | 'Event' | 'General';
