@@ -6,8 +6,8 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Role = 'tenant' | 'admin' | 'technician' | 'management';
 export type IssueCategory = 'Air conditioner' | 'Lighting' | 'Plumbing' | 'Electrical' | 'Door / lock' | 'Other';
 export type Priority = 'Low' | 'Medium' | 'High';
-export type TicketStatus = 'pending' | 'assigned' | 'in_progress' | 'completed' | 'closed' | 'reopened';
-export type AnnouncementType = 'Important' | 'Event' | 'General';
+export type TicketStatus = 'pending' | 'approved' | 'ongoing' | 'fixed' | 'complete' | 'reopened';
+export type AnnouncementCategory = 'Maintenance' | 'Event & promotion' | 'Safety' | 'Operations' | 'General';
 export type NotificationType = 'status_change' | 'assignment' | 'announcement';
 
 type StoreRow = {
@@ -38,30 +38,37 @@ type MaintenanceReportRow = {
   title: string;
   location: string;
   description: string;
-  priority: Priority;
+  // Set by Tenant Relations when approving. Empty while pending.
+  priority: Priority | null;
+  // The store's wish for when it should be fixed.
+  suggested_deadline: string | null;
   photo_url: string | null;
   status: TicketStatus;
-  sla_due_at: string;
+  // SLA target, from the priority. Empty while pending.
+  sla_due_at: string | null;
   created_at: string;
   updated_at: string;
+  fixed_at: string | null;
   completed_at: string | null;
-  closed_at: string | null;
 };
 
 type ReportUpdateRow = {
   update_id: number;
   report_id: number;
-  updated_by: string;
+  // Null when the daily job made the change.
+  updated_by: string | null;
   old_status: TicketStatus | null;
   new_status: TicketStatus | null;
   note: string | null;
+  new_priority: Priority | null;
   created_at: string;
 };
 
 type AnnouncementRow = {
   announcement_id: number;
   posted_by: string;
-  type: AnnouncementType;
+  category: AnnouncementCategory;
+  is_important: boolean;
   title: string;
   content: string;
   audience: 'all';
@@ -114,7 +121,8 @@ export type Database = {
       maintenance_reports: {
         Row: MaintenanceReportRow;
         // Only these columns may be sent. The database fills in the rest.
-        Insert: Pick<MaintenanceReportRow, 'issue_category' | 'title' | 'location' | 'description' | 'priority'> & {
+        Insert: Pick<MaintenanceReportRow, 'issue_category' | 'title' | 'location' | 'description'> & {
+          suggested_deadline?: string | null;
           photo_url?: string | null;
         };
         // Status changes go through the update_ticket function, never a direct update.
@@ -166,7 +174,7 @@ export type Database = {
       };
       announcements: {
         Row: AnnouncementRow;
-        Insert: Pick<AnnouncementRow, 'type' | 'title' | 'content'>;
+        Insert: Pick<AnnouncementRow, 'category' | 'is_important' | 'title' | 'content'>;
         Update: never;
         Relationships: [
           {
@@ -210,7 +218,13 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       update_ticket: {
-        Args: { p_report_id: number; p_status: TicketStatus; p_handled_by?: string | null; p_note?: string | null };
+        Args: {
+          p_report_id: number;
+          p_status: TicketStatus;
+          p_handled_by?: string | null;
+          p_note?: string | null;
+          p_priority?: Priority | null;
+        };
         Returns: MaintenanceReportRow;
       };
       get_dashboard_stats: {

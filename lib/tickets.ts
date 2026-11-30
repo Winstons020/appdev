@@ -10,6 +10,18 @@ export const CATEGORIES: IssueCategory[] = [
   'Other',
 ];
 export const PRIORITIES: Priority[] = ['Low', 'Medium', 'High'];
+
+// The store's suggested deadline. Stores choose one of these instead of a priority.
+export const DEADLINE_OPTIONS = ['Today', 'Tomorrow', 'Within 3 days', 'Within a week'] as const;
+export type DeadlineOption = (typeof DEADLINE_OPTIONS)[number];
+
+export function deadlineDate(option: DeadlineOption, now = new Date()): string {
+  const days = { Today: 0, Tomorrow: 1, 'Within 3 days': 3, 'Within a week': 7 }[option];
+  const date = new Date(now);
+  date.setDate(date.getDate() + days);
+  date.setHours(18, 0, 0, 0); // end of the store's working day
+  return date.toISOString();
+}
 const PHOTO_BUCKET = 'ticket-photos';
 
 export type TicketWithPeople = Ticket & {
@@ -75,6 +87,7 @@ export async function updateTicket(params: {
   reportId: number;
   status: TicketStatus;
   technicianId?: string | null;
+  priority?: Priority | null;
   note?: string;
 }): Promise<void> {
   const { error } = await supabase.rpc('update_ticket', {
@@ -82,6 +95,7 @@ export async function updateTicket(params: {
     p_status: params.status,
     p_handled_by: params.technicianId ?? null,
     p_note: params.note?.trim() || null,
+    p_priority: params.priority ?? null,
   });
   if (error) throw error;
 }
@@ -91,7 +105,7 @@ export type NewTicket = {
   title: string;
   location: string;
   description: string;
-  priority: Priority;
+  suggested_deadline: string;
 };
 
 export async function createTicket(ticket: NewTicket, photoPath: string | null): Promise<number> {
@@ -102,7 +116,7 @@ export async function createTicket(ticket: NewTicket, photoPath: string | null):
       title: ticket.title.trim(),
       location: ticket.location.trim(),
       description: ticket.description.trim(),
-      priority: ticket.priority,
+      suggested_deadline: ticket.suggested_deadline,
       photo_url: photoPath,
     })
     .select('report_id')
