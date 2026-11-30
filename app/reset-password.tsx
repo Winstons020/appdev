@@ -39,8 +39,7 @@ export default function ResetPasswordScreen() {
 
   const handleSave = async () => {
     const nextErrors = {
-      password:
-        password.length < MIN_PASSWORD_LENGTH ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : undefined,
+      password: password.length < MIN_PASSWORD_LENGTH ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : undefined,
       confirm: confirm !== password ? 'The two passwords do not match.' : undefined,
     };
     setErrors(nextErrors);

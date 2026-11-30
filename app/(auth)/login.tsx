@@ -66,7 +66,10 @@ export default function LoginScreen() {
       <TextField
         label="Email"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(text) => {
+          setEmail(text);
+          setErrors((e) => ({ ...e, email: undefined }));
+        }}
         error={errors.email}
         autoCapitalize="none"
         autoComplete="email"
@@ -78,7 +81,10 @@ export default function LoginScreen() {
         <TextField
           label="Password"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(text) => {
+            setPassword(text);
+            setErrors((e) => ({ ...e, password: undefined }));
+          }}
           error={errors.password}
           secureTextEntry
           autoComplete="current-password"
