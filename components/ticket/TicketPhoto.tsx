@@ -1,0 +1,53 @@
+import Feather from '@expo/vector-icons/Feather';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/AppText';
+import { getPhotoUrl } from '@/lib/tickets';
+import { colors, radius, spacing } from '@/theme';
+
+// Render with key={path} so a different photo starts fresh.
+export function TicketPhoto({ path }: { path: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getPhotoUrl(path)
+      .then((signed) => active && setUrl(signed))
+      .catch(() => active && setFailed(true));
+    return () => {
+      active = false;
+    };
+  }, [path]);
+
+  if (failed) {
+    return (
+      <View style={[styles.frame, styles.center]}>
+        <Feather name="image" size={20} color={colors.textSecondary} />
+        <AppText variant="caption">Could not load the photo.</AppText>
+      </View>
+    );
+  }
+  if (!url) {
+    return (
+      <View style={[styles.frame, styles.center]}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
+  }
+  return (
+    <Image
+      source={{ uri: url }}
+      style={styles.frame}
+      resizeMode="cover"
+      accessibilityLabel="Photo from the tenant"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  frame: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.background },
+  center: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+});
