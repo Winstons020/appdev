@@ -15,6 +15,7 @@ export default function AdminLayout() {
       <Tabs.Screen name="tickets" options={{ title: 'All reports' }} />
       <Tabs.Screen name="announcements" options={{ title: 'Announcements' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="notifications" options={{ title: 'Notifications' }} />
     </StaffTabs>
   );
 }

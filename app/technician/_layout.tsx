@@ -14,6 +14,7 @@ export default function TechnicianLayout() {
       <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} items={tabs} />}>
         <Tabs.Screen name="jobs" options={{ title: 'My jobs' }} />
         <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+        <Tabs.Screen name="notifications" options={{ title: 'Notifications' }} />
       </Tabs>
     </PhoneColumn>
   );

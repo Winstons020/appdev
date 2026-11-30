@@ -18,6 +18,7 @@ export default function TenantLayout() {
         <Tabs.Screen name="tickets" options={{ title: 'My reports' }} />
         <Tabs.Screen name="news" options={{ title: 'Announcements' }} />
         <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+        <Tabs.Screen name="notifications" options={{ title: 'Notifications' }} />
       </Tabs>
     </PhoneColumn>
   );
