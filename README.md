@@ -4,7 +4,8 @@ A tenant operations app for AEON Mall BSD City. Tenants report maintenance probl
 mall staff assign and fix them, every status change is recorded, and management sees
 response times on a dashboard. The mall can also post announcements to tenants.
 
-> This README is filled in phase by phase. Right now it covers the database (Phase 1).
+> This README is filled in phase by phase. Right now it covers the database (Phase 1)
+> and running the app with login and role routing (Phase 2).
 
 ## Tech stack
 
@@ -27,6 +28,28 @@ Everything below is done in the Supabase dashboard, in **SQL Editor**.
 4. In **Authentication > Sign In / Providers**, turn **off** "Allow new users to sign up" and save.
    Hiding the sign-up screen is not enough: anyone with the public key could still call the
    sign-up API directly.
+
+## Run the app
+
+You need Node.js 20 or newer.
+
+1. Copy `.env.example` to `.env` and fill in your project URL and publishable (anon) key from
+   **Supabase > Project Settings > API Keys**. Never put the secret or `service_role` key here.
+2. Install packages: `npm install`
+3. Start the web version: `npx expo start --web` (opens http://localhost:8081)
+
+Other useful commands: `npm run typecheck`, `npm run lint`, `npm run build:web` (builds the website into `dist/`).
+
+### Password reset emails
+
+"Forgot password?" sends an email with a link back to the app. Supabase only sends users to
+addresses on its allow list. In **Authentication > URL Configuration**:
+
+- **Site URL**: the address of the live website (or `http://localhost:8081` while testing).
+- **Redirect URLs**: add `http://localhost:8081/**` and the live website address followed by `/**`.
+
+On the Free plan, Supabase's built-in email only sends to members of your Supabase team, a few
+emails per hour. The demo addresses are not real inboxes, so test this with your own email.
 
 ## Demo accounts
 
@@ -60,6 +83,15 @@ Everything below is done in the Supabase dashboard, in **SQL Editor**.
 ## Folder structure (so far)
 
 ```
+app/            screens (Expo Router). One folder per role, so each role has its own web address:
+  (auth)/       login and forgot password (/login, /forgot-password)
+  tenant/       /tenant/...       technician/   /technician/...
+  admin/        /admin/...        management/   /management/...
+  _layout.tsx   loads fonts and decides which role folders the logged-in user may open
+components/     shared UI pieces (buttons, text fields, tab bar) and shared screens
+lib/            all Supabase calls and app logic (login, errors, validation)
+types/          database types, written to match the migrations
+theme.ts        every colour, font size and spacing value
 supabase/
   migrations/   database schema, rules and security, run in number order
   seed.sql      demo data
