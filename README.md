@@ -4,8 +4,8 @@ A tenant operations app for AEON Mall BSD City. Tenants report maintenance probl
 mall staff assign and fix them, every status change is recorded, and management sees
 response times on a dashboard. The mall can also post announcements to tenants.
 
-> This README is filled in phase by phase. Right now it covers the database (Phase 1)
-> and running the app with login and role routing (Phase 2).
+> This README is filled in phase by phase. Phases 1 to 6 are done: database, login and role routing,
+> tenant, admin and technician screens, notifications, announcements and live updates.
 
 ## Tech stack
 
@@ -26,6 +26,10 @@ Everything below is done in the Supabase dashboard, in **SQL Editor**.
 3. Run `supabase/tests/rls_tests.sql`. You get a table with one row per test.
    **Every row should say PASS.** The tests undo their own changes, so you can run them any time.
 4. In **Authentication > Sign In / Providers**, turn **off** "Allow new users to sign up" and save.
+
+**Start again from clean demo data** (for example before a presentation, or after testing added
+extra tickets): run `supabase/reset_demo.sql`, then `supabase/seed.sql` again. Tickets cannot be
+deleted from the app on purpose, so this is the only way to remove them.
    Hiding the sign-up screen is not enough: anyone with the public key could still call the
    sign-up API directly.
 
@@ -88,13 +92,16 @@ app/            screens (Expo Router). One folder per role, so each role has its
   tenant/       /tenant/...       technician/   /technician/...
   admin/        /admin/...        management/   /management/...
   _layout.tsx   loads fonts and decides which role folders the logged-in user may open
-components/     shared UI pieces (buttons, text fields, tab bar) and shared screens
-lib/            all Supabase calls and app logic (login, errors, validation)
+components/     shared UI pieces (buttons, fields, cards, tab bar), ticket/ (ticket detail parts)
+                and screens/ (screens shared by several roles: profile, notifications, all reports)
+lib/            all Supabase calls and app logic: tickets.ts, announcements.ts, notifications.ts,
+                ticket-status.ts (status rules for the UI), realtime.ts (live updates), photo.ts
 types/          database types, written to match the migrations
 theme.ts        every colour, font size and spacing value
 supabase/
   migrations/   database schema, rules and security, run in number order
   seed.sql      demo data
+  reset_demo.sql  removes all data so seed.sql can be run again
   tests/        RLS and status rule tests (rls_tests.sql), plus a stand-in for testing on plain Postgres
 ```
 
