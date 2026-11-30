@@ -9,6 +9,8 @@
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.33",
     "expo-splash-screen": "~58.0.15",
@@ -25,6 +27,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "prettier": "3.8.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -34,7 +37,8 @@
     "ios": "expo start --ios",
     "build:web": "expo export -p web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "format": "prettier --write \"app/**/*.tsx\" \"components/**/*.tsx\" \"lib/**/*.{ts,tsx}\" \"types/**/*.ts\" theme.ts"
   },
   "private": true
 }
