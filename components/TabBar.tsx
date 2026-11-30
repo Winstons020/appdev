@@ -22,7 +22,16 @@ type Props = BottomTabBarProps & {
 };
 
 export function TabBar({ state, emitter, navigateToTab, insets, items, sidebar = false, sidebarCaption }: Props) {
-  const focusedName = state.routes[state.index]?.name;
+  const focusedRoute = state.routes[state.index];
+  const focusedName = focusedRoute?.name;
+
+  // On phones the bottom bar is hidden on screens inside a tab (forms, details),
+  // like in the design. Those screens have a back button instead.
+  const nested = (focusedRoute as { state?: { index?: number; routes?: { name: string }[] } } | undefined)?.state;
+  const nestedName = nested?.routes?.[nested.index ?? 0]?.name;
+  const onInnerScreen =
+    (nestedName !== undefined && nestedName !== 'index') || !items.some((i) => i.name === focusedName);
+  if (!sidebar && onInnerScreen) return null;
 
   const buttons = items.map((item) => {
     const route = state.routes.find((r) => r.name === item.name);
@@ -72,7 +81,10 @@ export function TabBar({ state, emitter, navigateToTab, insets, items, sidebar =
   }
 
   return (
-    <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.xs) }]} accessibilityRole="tablist">
+    <View
+      style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, spacing.xs) }]}
+      accessibilityRole="tablist"
+    >
       {buttons}
     </View>
   );

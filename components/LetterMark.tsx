@@ -11,7 +11,10 @@ export function LetterMark({ size = 36 }: { size?: number }) {
       accessibilityLabel="AEON TenantCare"
       style={[styles.box, { width: size, height: size, borderRadius: size * 0.22 }]}
     >
-      <AppText style={{ fontFamily: fonts.bold, fontSize: size * 0.48, lineHeight: size * 0.62 }} color={colors.onAccent}>
+      <AppText
+        style={{ fontFamily: fonts.bold, fontSize: size * 0.48, lineHeight: size * 0.62 }}
+        color={colors.onAccent}
+      >
         A
       </AppText>
     </View>

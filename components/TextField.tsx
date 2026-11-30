@@ -28,12 +28,7 @@ export function TextField({ label, error, multiline, onFocus, onBlur, ...rest }:
           setFocused(false);
           onBlur?.(event);
         }}
-        style={[
-          styles.input,
-          multiline && styles.multiline,
-          focused && styles.focused,
-          !!error && styles.invalid,
-        ]}
+        style={[styles.input, multiline && styles.multiline, focused && styles.focused, !!error && styles.invalid]}
       />
       {error ? (
         <AppText variant="caption" color={colors.danger} accessibilityRole="alert">
