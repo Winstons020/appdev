@@ -10,13 +10,14 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { Pill } from '@/components/StatusChip';
 import { getDashboardStats } from '@/lib/dashboard';
 import { useRealtime } from '@/lib/realtime';
-import { statusLabel, statusTone } from '@/lib/ticket-status';
+import { DAYS_FIXED_TO_COMPLETE, statusLabel, statusTone } from '@/lib/ticket-status';
 import { CATEGORIES } from '@/lib/tickets';
 import { useLoader } from '@/lib/use-loader';
 import { colors, layout, spacing } from '@/theme';
 import type { TicketStatus } from '@/types/database';
 
-const OPEN_STATUSES: TicketStatus[] = ['pending', 'assigned', 'in_progress', 'reopened', 'completed'];
+// Everything not yet complete. Fixed reports are still watched for 14 days.
+const OPEN_STATUSES: TicketStatus[] = ['pending', 'reopened', 'approved', 'ongoing', 'fixed'];
 
 const hours = (value: number | null) => (value === null ? 'No data' : `${value} h`);
 
@@ -42,7 +43,7 @@ export default function DashboardScreen() {
       {data ? (
         <>
           <View style={[styles.tiles, wide && styles.tilesWide]}>
-            <Tile label="Open tickets" value={String(openTotal)} note="Not yet closed by the store" />
+            <Tile label="Open tickets" value={String(openTotal)} note="Not complete yet" />
             <Tile
               label="SLA breaches"
               value={String(data.sla_breaches)}
@@ -72,7 +73,9 @@ export default function DashboardScreen() {
                   <AppText variant="bodyStrong">{data.open_by_status[status] ?? 0}</AppText>
                 </View>
               ))}
-              <AppText variant="caption">Completed means the store has not confirmed the fix yet.</AppText>
+              <AppText variant="caption">
+                Fixed reports become complete after {DAYS_FIXED_TO_COMPLETE} days if the problem does not come back.
+              </AppText>
             </Card>
 
             <Card style={wide && styles.column}>

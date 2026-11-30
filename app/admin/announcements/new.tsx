@@ -1,24 +1,25 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { SegmentedControl } from '@/components/SegmentedControl';
+import { ChoiceChips } from '@/components/ChoiceChips';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
-import { ANNOUNCEMENT_TYPES, postAnnouncement } from '@/lib/announcements';
+import { ANNOUNCEMENT_CATEGORIES, postAnnouncement } from '@/lib/announcements';
 import { friendlyError } from '@/lib/errors';
 import { listInWords, useFieldJump } from '@/lib/use-field-jump';
 import { colors, radius, spacing } from '@/theme';
-import type { AnnouncementType } from '@/types/database';
+import type { AnnouncementCategory } from '@/types/database';
 
 export default function NewAnnouncementScreen() {
-  const [type, setType] = useState<AnnouncementType>('Important');
+  const [category, setCategory] = useState<AnnouncementCategory>('General');
+  const [important, setImportant] = useState(false);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [errors, setErrors] = useState<{ title?: string; content?: string }>({});
@@ -41,7 +42,7 @@ export default function NewAnnouncementScreen() {
 
     setSaving(true);
     try {
-      await postAnnouncement({ type, title, content });
+      await postAnnouncement({ category, isImportant: important, title, content });
       if (router.canGoBack()) router.back();
       else router.replace('/admin/announcements');
     } catch (error) {
@@ -53,7 +54,20 @@ export default function NewAnnouncementScreen() {
   return (
     <Screen scrollRef={scrollRef}>
       <ScreenHeader title="New announcement" backTo="/admin/announcements" />
-      <SegmentedControl label="Type" options={ANNOUNCEMENT_TYPES} value={type} onChange={setType} />
+      <ChoiceChips label="Category" options={ANNOUNCEMENT_CATEGORIES} value={category} onChange={setCategory} />
+      <View style={styles.switchRow}>
+        <View style={styles.flex}>
+          <AppText variant="label">Mark as important</AppText>
+          <AppText variant="caption">Shows a red Important tag and keeps it at the top of the list.</AppText>
+        </View>
+        <Switch
+          value={important}
+          onValueChange={setImportant}
+          accessibilityLabel="Mark as important"
+          trackColor={{ true: colors.accent, false: colors.borderStrong }}
+          thumbColor={colors.surface}
+        />
+      </View>
       <View {...track('title')}>
         <TextField
           label="Title"
@@ -108,6 +122,7 @@ export default function NewAnnouncementScreen() {
 }
 
 const styles = StyleSheet.create({
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
   info: {
     flexDirection: 'row',
     gap: spacing.sm,

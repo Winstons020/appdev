@@ -7,7 +7,7 @@ import { dueText, shortUnit } from '@/components/TicketCard';
 import { ProgressSteps } from '@/components/ticket/ProgressSteps';
 import { TicketPhoto } from '@/components/ticket/TicketPhoto';
 import { TicketTimeline } from '@/components/ticket/TicketTimeline';
-import { formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 import { isOpen, isOverdue } from '@/lib/ticket-status';
 import type { TicketHistoryItem, TicketWithPeople } from '@/lib/tickets';
 import { colors, spacing } from '@/theme';
@@ -45,13 +45,20 @@ export function TicketInfo({ ticket, viewerRole }: Omit<Props, 'history'>) {
     <Card>
       <View style={styles.grid}>
         <Field label="Category" value={ticket.issue_category} />
-        <Field
-          label="Priority"
-          value={ticket.priority}
-          color={ticket.priority === 'High' ? colors.danger : undefined}
-        />
+        {/* Priority is set by Tenant Relations and only shown to mall staff. */}
+        {viewerRole !== 'tenant' ? (
+          <Field
+            label="Priority"
+            value={ticket.priority ?? 'Not set yet'}
+            color={ticket.priority === 'High' ? colors.danger : undefined}
+          />
+        ) : null}
         <Field label="Location" value={ticket.location} />
-        <Field label="Submitted" value={formatDateTime(ticket.created_at)} />
+        <Field label="Sent" value={formatDateTime(ticket.created_at)} />
+        <Field
+          label="Store would like it by"
+          value={ticket.suggested_deadline ? formatDate(ticket.suggested_deadline) : 'No date given'}
+        />
         <Field
           label="Handled by"
           value={
@@ -60,15 +67,22 @@ export function TicketInfo({ ticket, viewerRole }: Omit<Props, 'history'>) {
               : 'Not assigned yet'
           }
         />
-        <Field
-          label={isOpen(ticket) ? 'Target time' : 'Finished'}
-          value={
-            isOpen(ticket)
-              ? `${formatDateTime(ticket.sla_due_at)} (${dueText(ticket.sla_due_at)})`
-              : formatDateTime(ticket.completed_at ?? ticket.updated_at)
-          }
-          color={overdue ? colors.danger : undefined}
-        />
+        {isOpen(ticket) ? (
+          <Field
+            label="Target time"
+            value={
+              ticket.sla_due_at
+                ? `${formatDateTime(ticket.sla_due_at)} (${dueText(ticket.sla_due_at)})`
+                : 'Set when the report is approved'
+            }
+            color={overdue ? colors.danger : undefined}
+          />
+        ) : (
+          <Field label="Fixed" value={ticket.fixed_at ? formatDateTime(ticket.fixed_at) : 'Yes'} />
+        )}
+        {ticket.status === 'complete' && ticket.completed_at ? (
+          <Field label="Complete" value={formatDateTime(ticket.completed_at)} />
+        ) : null}
         {viewerRole !== 'tenant' && ticket.reporter ? (
           <Field label="Reported by" value={ticket.reporter.full_name} />
         ) : null}

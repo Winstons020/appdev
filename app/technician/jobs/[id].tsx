@@ -13,7 +13,7 @@ import { TextField } from '@/components/TextField';
 import { TicketInfo, TicketSummary, TicketUpdates } from '@/components/ticket/TicketDetails';
 import { friendlyError } from '@/lib/errors';
 import { useRealtime } from '@/lib/realtime';
-import { nextStatuses } from '@/lib/ticket-status';
+import { DAYS_FIXED_TO_COMPLETE, nextStatuses } from '@/lib/ticket-status';
 import { getTicket, getTicketHistory, updateTicket, type TicketWithPeople } from '@/lib/tickets';
 import { useLoader } from '@/lib/use-loader';
 import { colors } from '@/theme';
@@ -45,10 +45,10 @@ export default function JobScreen() {
   );
 }
 
-const actionLabel = { in_progress: 'Start work', completed: 'Mark as completed' } as const;
+const actionLabel = { ongoing: 'Start work', fixed: 'Mark as fixed' } as const;
 
 function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: () => void }) {
-  const next = nextStatuses(ticket.status, 'technician')[0] as 'in_progress' | 'completed' | undefined;
+  const next = nextStatuses(ticket.status, 'technician')[0] as 'ongoing' | 'fixed' | undefined;
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -56,10 +56,10 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
   if (!next) {
     const message =
       ticket.status === 'reopened'
-        ? 'The store reopened this job. Tenant Relations will assign it again.'
-        : ticket.status === 'completed'
-          ? 'Done. Waiting for the store to confirm the fix.'
-          : 'The store confirmed the fix. Nothing more to do.';
+        ? 'The store says the problem is back. Tenant Relations will check it and approve it again.'
+        : ticket.status === 'fixed'
+          ? `Fixed. It becomes complete after ${DAYS_FIXED_TO_COMPLETE} days unless the store says the problem is back.`
+          : 'Complete. Nothing more to do.';
     return (
       <Card>
         <AppText variant="label">{message}</AppText>
@@ -84,7 +84,7 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
       <TextField
         label="Note for the store (optional)"
         placeholder={
-          next === 'in_progress' ? 'For example: On my way, about 15 minutes.' : 'For example: Replaced the filter.'
+          next === 'ongoing' ? 'For example: On my way, about 15 minutes.' : 'For example: Replaced the filter.'
         }
         value={note}
         onChangeText={setNote}

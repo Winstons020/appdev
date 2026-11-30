@@ -6,7 +6,8 @@ import { colors, layout, radius, spacing } from '@/theme';
 type Props<T extends string> = {
   label: string;
   options: readonly T[];
-  value: T;
+  // null = nothing chosen yet
+  value: T | null;
   onChange: (value: T) => void;
 };
 

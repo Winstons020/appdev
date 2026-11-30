@@ -8,25 +8,28 @@ import { Card } from '@/components/Card';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { LoadState } from '@/components/LoadState';
 import { RadioList } from '@/components/RadioList';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
 import { TicketInfo, TicketSummary, TicketUpdates } from '@/components/ticket/TicketDetails';
 import { friendlyError } from '@/lib/errors';
+import { formatDate } from '@/lib/format';
 import { useRealtime } from '@/lib/realtime';
-import { nextStatuses, statusLabel, statusTone } from '@/lib/ticket-status';
+import { DAYS_FIXED_TO_COMPLETE, nextStatuses, statusLabel, statusTone } from '@/lib/ticket-status';
 import {
   getTicket,
   getTicketHistory,
   listTechnicians,
+  PRIORITIES,
   updateTicket,
   type Technician,
   type TicketWithPeople,
 } from '@/lib/tickets';
 import { useLoader } from '@/lib/use-loader';
 import { colors, layout, spacing } from '@/theme';
-import type { TicketStatus } from '@/types/database';
+import type { Priority, TicketStatus } from '@/types/database';
 
 export default function UpdateTicketScreen() {
   const reportId = Number(useLocalSearchParams<{ id: string }>().id);
@@ -65,7 +68,7 @@ export default function UpdateTicketScreen() {
           <View style={[styles.stack, twoColumns && styles.column]}>
             {justSaved ? (
               <AppText variant="label" color={colors.accent} accessibilityRole="alert">
-                Saved. The tenant has been notified.
+                Saved. The store has been notified.
               </AppText>
             ) : null}
             <UpdateForm
@@ -100,8 +103,9 @@ function UpdateForm({
   const options = [ticket.status, ...nextStatuses(ticket.status, 'admin')];
   const [status, setStatus] = useState<TicketStatus>(options[1] ?? ticket.status);
   const [technicianId, setTechnicianId] = useState<string | null>(ticket.handled_by);
+  const [priority, setPriority] = useState<Priority | null>(ticket.priority);
   const [note, setNote] = useState('');
-  const [technicianError, setTechnicianError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ technician?: string; priority?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -110,24 +114,33 @@ function UpdateForm({
     <T,>(setter: (value: T) => void) =>
     (value: T) => {
       onEdit();
+      setFieldErrors({});
       setter(value);
     };
 
-  // A technician is chosen when assigning, and can be changed while the job is open.
-  const canChooseTechnician = status === 'assigned' || status === 'in_progress';
-  const finished = ticket.status === 'completed' || ticket.status === 'closed';
+  // Approving means: the report is real, the priority is right, and a technician is chosen.
+  // Priority and technician can still be changed while the job is not fixed yet.
+  const open = ticket.status !== 'fixed' && ticket.status !== 'complete';
+  const canChooseTechnician = status === 'approved' || status === 'ongoing';
 
   const handleSave = async () => {
     setFormError(null);
-    setTechnicianError(null);
     const technicianChanged = canChooseTechnician && technicianId !== ticket.handled_by;
+    const priorityChanged = open && priority !== ticket.priority;
 
-    if (status === 'assigned' && !technicianId) {
-      setTechnicianError('Choose who will fix this.');
-      return;
+    if (status === 'approved') {
+      const errors = {
+        priority: priority ? undefined : 'Set the priority.',
+        technician: technicianId ? undefined : 'Choose who will fix this.',
+      };
+      setFieldErrors(errors);
+      if (errors.priority || errors.technician) {
+        setFormError('To approve, set the priority and choose a technician.');
+        return;
+      }
     }
-    if (status === ticket.status && !technicianChanged && !note.trim()) {
-      setFormError('Change the status, choose a technician or write a message first.');
+    if (status === ticket.status && !technicianChanged && !priorityChanged && !note.trim()) {
+      setFormError('Change the status, priority or technician, or write a message first.');
       return;
     }
 
@@ -137,6 +150,7 @@ function UpdateForm({
         reportId: ticket.report_id,
         status,
         technicianId: technicianChanged ? technicianId : null,
+        priority: priorityChanged ? priority : null,
         note,
       });
       setNote('');
@@ -150,13 +164,7 @@ function UpdateForm({
 
   return (
     <Card style={styles.form}>
-      {finished ? (
-        <AppText variant="caption">
-          {ticket.status === 'completed'
-            ? 'Waiting for the store to confirm the fix or reopen it. You can still send them a message.'
-            : 'The store confirmed this fix. The report is closed.'}
-        </AppText>
-      ) : (
+      {open ? (
         <RadioList
           label="Change status"
           value={status}
@@ -167,7 +175,30 @@ function UpdateForm({
             tone: statusTone[value],
           }))}
         />
+      ) : (
+        <AppText variant="caption">
+          {ticket.status === 'fixed'
+            ? `Fixed. It becomes complete by itself after ${DAYS_FIXED_TO_COMPLETE} days unless the store says the problem is back. You can still send the store a message.`
+            : 'Complete. Nothing more to do.'}
+        </AppText>
       )}
+
+      {open ? (
+        <View style={styles.field}>
+          <SegmentedControl label="Priority" options={PRIORITIES} value={priority} onChange={edit(setPriority)} />
+          <AppText variant="caption">
+            {ticket.suggested_deadline
+              ? `The store would like it fixed by ${formatDate(ticket.suggested_deadline)}.`
+              : 'The store did not give a date.'}{' '}
+            High = 4 hours, Medium = 24 hours, Low = 72 hours from when it was sent.
+          </AppText>
+          {fieldErrors.priority ? (
+            <AppText variant="caption" color={colors.danger} accessibilityRole="alert">
+              {fieldErrors.priority}
+            </AppText>
+          ) : null}
+        </View>
+      ) : null}
 
       {canChooseTechnician ? (
         <SelectField
@@ -175,13 +206,13 @@ function UpdateForm({
           placeholder="Choose a technician"
           value={technicianId}
           onChange={edit(setTechnicianId)}
-          error={technicianError}
+          error={fieldErrors.technician}
           options={technicians.map((t) => ({ value: t.user_id, label: `${t.full_name} (${t.department ?? 'Staff'})` }))}
         />
       ) : null}
 
       <TextField
-        label="Message to tenant"
+        label="Message to the store"
         placeholder="For example: Technician is coming in 30 minutes. Please keep the area clear."
         value={note}
         onChangeText={edit(setNote)}
@@ -190,12 +221,13 @@ function UpdateForm({
       />
 
       {formError ? <ErrorMessage message={formError} /> : null}
-      <Button label="Save and notify tenant" onPress={handleSave} loading={saving} />
+      <Button label="Save and notify the store" onPress={handleSave} loading={saving} />
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  field: { gap: spacing.xs },
   stack: { gap: spacing.lg },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
   column: { flex: 1 },

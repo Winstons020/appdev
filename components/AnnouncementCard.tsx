@@ -5,19 +5,16 @@ import { Card } from '@/components/Card';
 import { Pill } from '@/components/StatusChip';
 import { formatDate } from '@/lib/format';
 import { colors, spacing } from '@/theme';
-import type { Announcement, AnnouncementType } from '@/types/database';
-
-const typeTone: Record<AnnouncementType, 'red' | 'blue' | 'grey'> = {
-  Important: 'red',
-  Event: 'blue',
-  General: 'grey',
-};
+import type { Announcement } from '@/types/database';
 
 export function AnnouncementCard({ announcement, isNew = false }: { announcement: Announcement; isNew?: boolean }) {
   return (
     <Card style={[styles.card, isNew && styles.newCard]}>
       <View style={styles.top}>
-        <Pill label={announcement.type} tone={typeTone[announcement.type]} />
+        <View style={styles.tags}>
+          {announcement.is_important ? <Pill label="Important" tone="red" /> : null}
+          <Pill label={announcement.category} tone="grey" />
+        </View>
         <AppText variant="caption">{formatDate(announcement.created_at)}</AppText>
       </View>
       <AppText variant="bodyStrong">{announcement.title}</AppText>
@@ -36,5 +33,6 @@ export function AnnouncementCard({ announcement, isNew = false }: { announcement
 const styles = StyleSheet.create({
   card: { gap: spacing.sm },
   newCard: { borderColor: colors.accent },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
 });

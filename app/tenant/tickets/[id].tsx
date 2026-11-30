@@ -12,8 +12,9 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { TextField } from '@/components/TextField';
 import { TicketInfo, TicketSummary, TicketUpdates } from '@/components/ticket/TicketDetails';
 import { friendlyError } from '@/lib/errors';
-import { formatDateTime } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { useRealtime } from '@/lib/realtime';
+import { DAYS_FIXED_TO_COMPLETE } from '@/lib/ticket-status';
 import { getTicket, getTicketHistory, updateTicket, type TicketWithPeople } from '@/lib/tickets';
 import { useLoader } from '@/lib/use-loader';
 import { colors, spacing } from '@/theme';
@@ -38,7 +39,7 @@ export default function TenantTicketScreen() {
       {ticket && data ? (
         <>
           <TicketSummary ticket={ticket} viewerRole="tenant" />
-          <ConfirmPanel key={ticket.status} ticket={ticket} onDone={reload} />
+          <StatusPanel key={ticket.status} ticket={ticket} onDone={reload} />
           <TicketInfo ticket={ticket} viewerRole="tenant" />
           <TicketUpdates history={data.history} viewerRole="tenant" />
         </>
@@ -47,84 +48,79 @@ export default function TenantTicketScreen() {
   );
 }
 
-// After the technician marks a job as completed, the store confirms the fix or reopens it.
-function ConfirmPanel({ ticket, onDone }: { ticket: TicketWithPeople; onDone: () => void }) {
-  const [mode, setMode] = useState<'ask' | 'reopen'>('ask');
+// Tells the store where its report is. While it is "fixed", the store can say the problem is back.
+function StatusPanel({ ticket, onDone }: { ticket: TicketWithPeople; onDone: () => void }) {
+  const [reopening, setReopening] = useState(false);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState<'closed' | 'reopened' | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  if (ticket.status === 'closed') {
+  const info: Record<TicketWithPeople['status'], string> = {
+    pending: 'Waiting for Tenant Relations to check your report.',
+    approved: `Approved. ${ticket.handler?.full_name ?? 'A technician'} will come to fix it.`,
+    ongoing: `${ticket.handler?.full_name ?? 'A technician'} is working on it.`,
+    fixed: '',
+    complete: `Complete${ticket.completed_at ? ` since ${formatDate(ticket.completed_at)}` : ''}. If it happens again, please send a new report.`,
+    reopened: 'You said the problem is back. Tenant Relations will check it again.',
+  };
+
+  if (ticket.status !== 'fixed') {
     return (
       <Card>
-        <AppText variant="label">
-          You confirmed this fix{ticket.closed_at ? ` on ${formatDateTime(ticket.closed_at)}` : ''}.
-        </AppText>
-        <AppText variant="caption">If the problem comes back, please send a new report.</AppText>
+        <AppText variant="label">{info[ticket.status]}</AppText>
       </Card>
     );
   }
-  if (ticket.status === 'reopened') {
-    return (
-      <Card>
-        <AppText variant="label">You reopened this report.</AppText>
-        <AppText variant="caption">Tenant Relations will send a technician again.</AppText>
-      </Card>
-    );
-  }
-  if (ticket.status !== 'completed') return null;
 
-  const save = async (status: 'closed' | 'reopened') => {
-    if (status === 'reopened' && note.trim().length < 3) {
+  const fixedAt = ticket.fixed_at ? new Date(ticket.fixed_at) : new Date();
+  const completeOn = new Date(fixedAt.getTime() + DAYS_FIXED_TO_COMPLETE * 24 * 60 * 60 * 1000).toISOString();
+
+  const reopen = async () => {
+    if (note.trim().length < 3) {
       setNoteError('Tell us what is still wrong.');
       return;
     }
     setNoteError(null);
     setError(null);
-    setSaving(status);
+    setSaving(true);
     try {
-      await updateTicket({ reportId: ticket.report_id, status, note: status === 'reopened' ? note : undefined });
+      await updateTicket({ reportId: ticket.report_id, status: 'reopened', note });
       onDone();
     } catch (err) {
       setError(friendlyError(err));
-    } finally {
-      setSaving(null);
+      setSaving(false);
     }
   };
 
   return (
     <Card style={styles.panel}>
-      <AppText variant="bodyStrong">Is the problem fixed?</AppText>
+      <AppText variant="bodyStrong">Fixed{ticket.fixed_at ? ` on ${formatDate(ticket.fixed_at)}` : ''}</AppText>
       <AppText variant="caption">
-        {ticket.handler?.full_name ?? 'The technician'} marked this as fixed. Please check it and let us know.
+        If the problem comes back before {formatDate(completeOn)}, tell us here. If not, the report becomes complete by
+        itself on that day.
       </AppText>
       {error ? <ErrorMessage message={error} /> : null}
 
-      {mode === 'ask' ? (
-        <View style={styles.buttons}>
-          <Button
-            label="Confirm fix"
-            onPress={() => save('closed')}
-            loading={saving === 'closed'}
-            disabled={saving !== null}
-          />
-          <Button label="Reopen" variant="secondary" onPress={() => setMode('reopen')} disabled={saving !== null} />
-        </View>
-      ) : (
+      {reopening ? (
         <View style={styles.buttons}>
           <TextField
             label="What is still wrong?"
             placeholder="For example: the AC is warm again after one hour."
             value={note}
-            onChangeText={setNote}
+            onChangeText={(text) => {
+              setNote(text);
+              setNoteError(null);
+            }}
             error={noteError}
             multiline
             maxLength={500}
           />
-          <Button label="Reopen report" onPress={() => save('reopened')} loading={saving === 'reopened'} />
-          <Button label="Cancel" variant="secondary" onPress={() => setMode('ask')} disabled={saving !== null} />
+          <Button label="Reopen report" onPress={reopen} loading={saving} />
+          <Button label="Cancel" variant="secondary" onPress={() => setReopening(false)} disabled={saving} />
         </View>
+      ) : (
+        <Button label="The problem is back" variant="secondary" onPress={() => setReopening(true)} />
       )}
     </Card>
   );

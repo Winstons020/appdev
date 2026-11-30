@@ -16,16 +16,16 @@ import { listAnnouncements } from '@/lib/announcements';
 import { useProfile } from '@/lib/auth-context';
 import { formatDate, greeting } from '@/lib/format';
 import { useRealtime } from '@/lib/realtime';
-import { statusGroup } from '@/lib/ticket-status';
 import { listTickets } from '@/lib/tickets';
 import { useLoader } from '@/lib/use-loader';
 import { colors, radius, spacing } from '@/theme';
+import type { TicketStatus } from '@/types/database';
 
 export default function TenantHomeScreen() {
   const profile = useProfile();
   const { data, error, loading, reload } = useLoader(
     () =>
-      Promise.all([listTickets(), listAnnouncements(1)]).then(([tickets, announcements]) => ({
+      Promise.all([listTickets(), listAnnouncements({ limit: 1 })]).then(([tickets, announcements]) => ({
         tickets,
         announcements,
       })),
@@ -34,9 +34,8 @@ export default function TenantHomeScreen() {
   useRealtime(['maintenance_reports', 'announcements'], reload);
 
   const tickets = data?.tickets ?? [];
-  const count = (group: ReturnType<typeof statusGroup>) =>
-    tickets.filter((t) => statusGroup(t.status) === group).length;
-  const latest = data?.announcements[0];
+  const count = (...statuses: TicketStatus[]) => tickets.filter((t) => statuses.includes(t.status)).length;
+  const latest = data?.announcements.rows[0];
 
   return (
     <Screen>
@@ -75,9 +74,9 @@ export default function TenantHomeScreen() {
         <>
           <CountCards
             counts={[
-              { label: 'Pending', value: count('pending'), tone: 'amber' },
-              { label: 'In progress', value: count('in_progress'), tone: 'blue' },
-              { label: 'Completed', value: count('completed'), tone: 'green' },
+              { label: 'Waiting', value: count('pending', 'reopened'), tone: 'amber' },
+              { label: 'Approved or ongoing', value: count('approved', 'ongoing'), tone: 'blue' },
+              { label: 'Fixed', value: count('fixed', 'complete'), tone: 'green' },
             ]}
           />
 

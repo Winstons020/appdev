@@ -12,16 +12,22 @@ import { Screen } from '@/components/Screen';
 import { SearchField } from '@/components/SearchField';
 import { TicketCard } from '@/components/TicketCard';
 import { useRealtime } from '@/lib/realtime';
-import { compareByUrgency, groupLabel, statusGroup, type StatusGroup } from '@/lib/ticket-status';
+import { compareByUrgency, statusLabel } from '@/lib/ticket-status';
 import { listTickets, type TicketWithPeople } from '@/lib/tickets';
 import { useLoader } from '@/lib/use-loader';
 import { layout, spacing } from '@/theme';
 
-const filters: { value: StatusGroup; label: string }[] = [
-  { value: 'pending', label: groupLabel.pending },
-  { value: 'in_progress', label: groupLabel.in_progress },
-  { value: 'completed', label: groupLabel.completed },
+// "Pending" also holds reopened reports: both wait for Tenant Relations to approve them.
+type Filter = 'pending' | 'approved' | 'ongoing' | 'fixed' | 'complete';
+const filters: { value: Filter; label: string }[] = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: statusLabel.approved },
+  { value: 'ongoing', label: statusLabel.ongoing },
+  { value: 'fixed', label: statusLabel.fixed },
+  { value: 'complete', label: statusLabel.complete },
 ];
+const inFilter = (status: TicketWithPeople['status'], filter: Filter) =>
+  filter === 'pending' ? status === 'pending' || status === 'reopened' : status === filter;
 
 type Props = {
   // Where a ticket opens, for example "/admin/tickets".
@@ -31,7 +37,7 @@ type Props = {
 
 // "All reports" list for the helpdesk (admin) and, read-only, for management.
 export function AllTicketsScreen({ basePath, notificationsHref }: Props) {
-  const [filter, setFilter] = useState<StatusGroup>('pending');
+  const [filter, setFilter] = useState<Filter>('pending');
   const [search, setSearch] = useState('');
   const { width } = useWindowDimensions();
   const { data, error, loading, reload } = useLoader(listTickets, []);
@@ -41,15 +47,13 @@ export function AllTicketsScreen({ basePath, notificationsHref }: Props) {
   const shown = useMemo(() => {
     const query = search.trim().toLowerCase().replace(/^#/, '');
     return tickets
-      .filter((t) => statusGroup(t.status) === filter)
+      .filter((t) => inFilter(t.status, filter))
       .filter((t) => !query || matches(t, query))
-      .sort(filter === 'completed' ? byFinishedNewest : compareByUrgency);
+      .sort(filter === 'fixed' || filter === 'complete' ? byFixedNewest : compareByUrgency);
   }, [tickets, filter, search]);
 
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-  const doneThisMonth = tickets.filter(
-    (t) => t.completed_at && new Date(t.completed_at).getTime() >= monthStart,
-  ).length;
+  const fixedThisMonth = tickets.filter((t) => t.fixed_at && new Date(t.fixed_at).getTime() >= monthStart).length;
   const twoColumns = width >= layout.desktopBreakpoint;
 
   return (
@@ -68,16 +72,16 @@ export function AllTicketsScreen({ basePath, notificationsHref }: Props) {
         <CountCards
           counts={[
             {
-              label: 'Pending',
-              value: tickets.filter((t) => statusGroup(t.status) === 'pending').length,
+              label: 'Needs approval',
+              value: tickets.filter((t) => inFilter(t.status, 'pending')).length,
               tone: 'amber',
             },
             {
-              label: 'In progress',
-              value: tickets.filter((t) => statusGroup(t.status) === 'in_progress').length,
+              label: 'Approved or ongoing',
+              value: tickets.filter((t) => t.status === 'approved' || t.status === 'ongoing').length,
               tone: 'blue',
             },
-            { label: 'Done this month', value: doneThisMonth, tone: 'green' },
+            { label: 'Fixed this month', value: fixedThisMonth, tone: 'green' },
           ]}
         />
       ) : null}
@@ -88,7 +92,11 @@ export function AllTicketsScreen({ basePath, notificationsHref }: Props) {
       {data && shown.length === 0 ? (
         <EmptyState
           icon={search ? 'search' : 'check-circle'}
-          title={search ? 'No reports match your search' : `No ${groupLabel[filter].toLowerCase()} reports`}
+          title={
+            search
+              ? 'No reports match your search'
+              : `No ${filters.find((f) => f.value === filter)?.label.toLowerCase()} reports`
+          }
           message={search ? 'Try a store name like "UNIQLO" or a report ID like "MR-1042".' : undefined}
         />
       ) : null}
@@ -116,8 +124,8 @@ function matches(ticket: TicketWithPeople, query: string): boolean {
   );
 }
 
-const byFinishedNewest = (a: TicketWithPeople, b: TicketWithPeople) =>
-  new Date(b.completed_at ?? b.updated_at).getTime() - new Date(a.completed_at ?? a.updated_at).getTime();
+const byFixedNewest = (a: TicketWithPeople, b: TicketWithPeople) =>
+  new Date(b.fixed_at ?? b.updated_at).getTime() - new Date(a.fixed_at ?? a.updated_at).getTime();
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
