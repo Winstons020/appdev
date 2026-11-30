@@ -8,8 +8,23 @@ owned them, tenants kept calling to chase progress, and management had no data o
 or repeat faults.
 
 **The solution:** tenants submit maintenance tickets in the app, the Tenant Relations helpdesk
-assigns them to a technician, every status change is recorded, and management sees performance on
-a dashboard. The mall can also post announcements to all tenants.
+checks each one, sets the priority and assigns a technician, every status change is recorded, and
+management sees performance on a dashboard. The mall can also post announcements to all tenants.
+
+### Report flow
+
+| Status | Who | Meaning |
+|---|---|---|
+| Pending | store sends it | waiting for Tenant Relations to check it |
+| Approved | admin | checked, priority set, technician chosen |
+| Ongoing | technician or admin | technician is coming or working |
+| Fixed | technician or admin | the job is done |
+| Complete | automatic | 14 days after Fixed with no complaint |
+| Reopened | store, during those 14 days | "the problem is back" (needs a reason); goes back to the admin |
+
+Stores do not choose a priority. They give a suggested deadline (Today, Tomorrow, Within 3 days,
+Within a week). Tenant Relations sets the priority when approving and can change it until the job is
+fixed. The priority sets the SLA target: High 4 hours, Medium 24 hours, Low 72 hours.
 
 The app runs as a website (main target) and on Android and iOS from the same code.
 
@@ -17,8 +32,8 @@ The app runs as a website (main target) and on Android and iOS from the same cod
 
 | Role | What they can do |
 |---|---|
-| **Tenant** (store staff) | Report a problem with an optional photo, follow their store's reports, confirm a fix or reopen it with a reason, read announcements, get notifications |
-| **Admin** (Tenant Relations helpdesk) | See all reports, search and filter them, assign a technician, change status, message the tenant, post announcements |
+| **Tenant** (store staff) | Report a problem with a suggested deadline and an optional photo, follow their store's reports, say "the problem is back" within 14 days of a fix, read and search announcements, get notifications |
+| **Admin** (Tenant Relations helpdesk) | See all reports, search and filter them, approve them (set priority, choose technician), change status and priority, message the store, post announcements with a category and an Important flag |
 | **Technician** | See jobs assigned to them, sorted by target time with overdue jobs marked, start and finish jobs with a note |
 | **Management** | Dashboard (open tickets, response and fix times, SLA breaches, tickets by category, repeat faults) and read-only access to all reports |
 
@@ -46,11 +61,18 @@ Status changes and notifications update live, without refreshing the page.
 In the Supabase dashboard, open **SQL Editor**. For each file below: open a new query, paste the
 whole file, click **Run**.
 
-1. Every file in `supabase/migrations/`, **in number order** (`0001` to `0008`).
+1. Every file in `supabase/migrations/`, **in number order** (`0001` to `0009`).
    Each one should say "Success. No rows returned".
+   `0009` also turns on **pg_cron** and schedules the daily clean-up (03:00 Jakarta time).
 2. `supabase/seed.sql`: stores, the 8 demo logins, 12 tickets with history, 4 announcements and notifications.
 3. `supabase/tests/rls_tests.sql`: a table with one row per test. **Every row should say PASS.**
    The tests undo their own changes, so you can run them at any time.
+
+**Automatic clean-up** (`run_daily_cleanup()` in `0009_qc_status_flow.sql`, numbers in
+`retention_settings()`): fixed reports become complete after 14 days; complete reports and
+announcements are deleted 30 days later, so old data does not pile up. Photo files are not deleted
+by this job, because Supabase does not allow deleting Storage files from SQL. Remove old ones in
+**Storage > ticket-photos** if space runs low.
 
 **Start again from clean demo data** (before a presentation, or after testing added extra tickets):
 run `supabase/reset_demo.sql`, then `supabase/seed.sql`. Tickets cannot be deleted from the app on
@@ -105,12 +127,15 @@ emails per hour. The demo addresses are not real inboxes, so test this with your
 - **Row Level Security is on for every table.** Tenants only see their own store's tickets,
   technicians only see jobs assigned to them, management can read everything but change nothing.
   The screens hide what a role cannot use, but the real protection is in the database.
-- **Status rules live in the database** (`0003_ticket_rules.sql`), so they cannot be skipped from
-  the browser: `pending → assigned → in_progress → completed → closed`, and
-  `completed → reopened → assigned`. Reopening needs a note.
-- **Nobody can delete a ticket.** No delete right is given on any table.
-- **Users only send the fields they may set.** A tenant sends the category, title, location,
-  description, priority and photo; the database fills in the store, reporter, status and SLA deadline.
+- **Status rules live in the database** (`0009_qc_status_flow.sql`), so they cannot be skipped from
+  the browser: `pending → approved → ongoing → fixed → complete`, and `fixed → reopened → approved`.
+  Approving needs a priority and a technician. Reopening needs a note. Only the daily job can mark
+  a report complete.
+- **No user can delete a ticket.** No delete right is given on any table. Only the daily clean-up
+  removes old complete reports.
+- **Users only send the fields they may set.** A store sends the category, title, location,
+  description, suggested deadline and photo; the database fills in the store, reporter and status.
+  Only Tenant Relations can set the priority.
 - **Photos are private.** Each store has its own folder in Storage and photos are shown with links
   that expire after one hour.
 - **SLA targets** are in one place (`sla_hours()` in `0002_helpers.sql`): High 4 hours,
@@ -146,6 +171,8 @@ supabase/
   migrations/     database tables, rules and security, run in number order
   seed.sql        demo data
   reset_demo.sql  removes all data so seed.sql can be run again
+  (0009 adds the QC changes: new report flow, suggested deadline, admin priority,
+   announcement categories, daily clean-up)
   tests/          RLS and status rule tests (rls_tests.sql), plus a stand-in for testing on plain Postgres
 ```
 
