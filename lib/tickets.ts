@@ -80,8 +80,10 @@ export async function updateTicket(params: {
   technicianId?: string | null;
   note?: string;
   expectedUpdatedAt: string;
+  priority?: Priority;
 }): Promise<void> {
-  const { error } = await supabase.rpc('update_ticket_checked', {
+  const { error } = await supabase.rpc('update_ticket_workflow', {
+    p_priority: params.priority ?? null,
     p_expected_updated_at: params.expectedUpdatedAt,
     p_report_id: params.reportId,
     p_status: params.status,

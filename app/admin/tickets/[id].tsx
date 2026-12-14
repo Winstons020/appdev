@@ -26,7 +26,7 @@ import {
 } from '@/lib/tickets';
 import { useLoader } from '@/lib/use-loader';
 import { colors, layout, spacing } from '@/theme';
-import type { TicketStatus } from '@/types/database';
+import type { Priority, TicketStatus } from '@/types/database';
 
 export default function UpdateTicketScreen() {
   const reportId = Number(useLocalSearchParams<{ id: string }>().id);
@@ -101,6 +101,7 @@ function UpdateForm({
   const [expectedUpdatedAt, setExpectedUpdatedAt] = useState(ticket.updated_at);
   const [status, setStatus] = useState<TicketStatus>(ticket.status);
   const [technicianId, setTechnicianId] = useState<string | null>(ticket.handled_by);
+  const [priority, setPriority] = useState<Priority>(ticket.priority);
   const [note, setNote] = useState('');
   const [technicianError, setTechnicianError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -115,8 +116,8 @@ function UpdateForm({
     };
 
   // A technician is chosen when assigning, and can be changed while the job is open.
-  const canChooseTechnician = status === 'assigned' || status === 'in_progress';
-  const finished = ticket.status === 'completed' || ticket.status === 'closed';
+  const canChooseTechnician = status === 'assigned' || status === 'in_progress' || status === 'on_hold';
+  const finished = ticket.status === 'completed' || ticket.status === 'closed' || ticket.status === 'cancelled';
 
   const handleSave = async () => {
     if (saving) return;
@@ -132,7 +133,11 @@ function UpdateForm({
       setTechnicianError('Choose who will fix this.');
       return;
     }
-    if (status === ticket.status && !technicianChanged && !note.trim()) {
+    if ((priority !== ticket.priority || ['cancelled','on_hold'].includes(status) && status !== ticket.status || ticket.status === 'on_hold' && status !== ticket.status) && note.trim().length < 3) {
+      setFormError('Explain the priority change, cancellation, hold or resumption.');
+      return;
+    }
+    if (status === ticket.status && !technicianChanged && priority === ticket.priority && !note.trim()) {
       setFormError('Change the status, choose a technician or write a message first.');
       return;
     }
@@ -142,6 +147,7 @@ function UpdateForm({
       await updateTicket({
         reportId: ticket.report_id,
         expectedUpdatedAt,
+        priority,
         status,
         technicianId: technicianChanged ? technicianId : null,
         note,
@@ -161,7 +167,7 @@ function UpdateForm({
         <AppText variant="caption">
           {ticket.status === 'completed'
             ? 'Waiting for the store to confirm the fix or reopen it. You can still send them a message.'
-            : 'The store confirmed this fix. The report is closed.'}
+            : ticket.status === 'cancelled' ? 'This report was cancelled.' : 'The store confirmed this fix. The report is closed.'}
         </AppText>
       ) : (
         <RadioList
@@ -187,6 +193,8 @@ function UpdateForm({
         />
       ) : null}
 
+      {!finished ? <RadioList label="Priority (explain changes below)" value={priority} onChange={edit(setPriority)}
+        options={(['Low','Medium','High'] as Priority[]).map(value => ({value,label:value,tone: value === 'High' ? 'red' : 'blue'}))} /> : null}
       <TextField
         label="Message to tenant"
         placeholder="For example: Technician is coming in 30 minutes. Please keep the area clear."
@@ -200,6 +208,7 @@ function UpdateForm({
         <Button label="Review latest details" variant="secondary" onPress={() => {
           setExpectedUpdatedAt(ticket.updated_at);
           setStatus(ticket.status);
+          setPriority(ticket.priority);
           setTechnicianId(ticket.handled_by);
           setFormError(null);
         }} />

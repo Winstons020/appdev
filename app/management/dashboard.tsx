@@ -16,7 +16,7 @@ import { useLoader } from '@/lib/use-loader';
 import { colors, layout, spacing } from '@/theme';
 import type { TicketStatus } from '@/types/database';
 
-const OPEN_STATUSES: TicketStatus[] = ['pending', 'assigned', 'in_progress', 'reopened', 'completed'];
+const OPEN_STATUSES: TicketStatus[] = ['pending', 'assigned', 'in_progress', 'reopened', 'on_hold', 'completed'];
 
 const hours = (value: number | null) => (value === null ? 'No data' : `${value} h`);
 

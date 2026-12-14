@@ -59,7 +59,7 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
         ? 'The store reopened this job. Tenant Relations will assign it again.'
         : ticket.status === 'completed'
           ? 'Done. Waiting for the store to confirm the fix.'
-          : 'The store confirmed the fix. Nothing more to do.';
+          : ticket.status === 'cancelled' ? 'This job was cancelled.' : 'The store confirmed the fix. Nothing more to do.';
     return (
       <Card>
         <AppText variant="label">{message}</AppText>
@@ -69,13 +69,13 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
 
   const save = async (delay = false) => {
     setError(null);
-    if ((delay || next === 'completed') && note.trim().length < 3) {
+    if ((delay || next === 'completed' || ticket.status === 'on_hold') && note.trim().length < 3) {
       setError(delay ? 'Explain the delay and expected next step.' : 'Describe the repair before completing this job.');
       return;
     }
     setSaving(true);
     try {
-      await updateTicket({ reportId: ticket.report_id, expectedUpdatedAt: ticket.updated_at, status: delay ? ticket.status : next, note: delay ? 'Delay: ' + note.trim().slice(0, 493) : note });
+      await updateTicket({ reportId: ticket.report_id, expectedUpdatedAt: ticket.updated_at, status: delay ? 'on_hold' : next, note: delay ? 'Delay: ' + note.trim().slice(0, 493) : note });
       setNote('');
       onSaved();
     } catch (err) {
@@ -98,8 +98,8 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
         maxLength={500}
       />
       {error ? <ErrorMessage message={error} /> : null}
-      <Button label={actionLabel[next]} onPress={() => save()} loading={saving} />
-      <Button label="Report delay" variant="secondary" onPress={() => save(true)} disabled={saving} />
+      <Button label={ticket.status === 'on_hold' ? 'Resume work' : actionLabel[next]} onPress={() => save()} loading={saving} />
+      {ticket.status !== 'on_hold' ? <Button label="Put on hold / report delay" variant="secondary" onPress={() => save(true)} disabled={saving} /> : null}
     </Card>
   );
 }

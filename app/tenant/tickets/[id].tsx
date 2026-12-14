@@ -39,9 +39,10 @@ export default function TenantTicketScreen() {
         <>
           <TicketSummary ticket={ticket} viewerRole="tenant" />
           <ConfirmPanel key={ticket.status} ticket={ticket} onDone={reload} />
+          {ticket.status === 'pending' ? <CancelPanel ticket={ticket} onDone={reload} /> : null}
           <TicketInfo ticket={ticket} viewerRole="tenant" />
           <TicketUpdates history={data.history} viewerRole="tenant" />
-          {ticket.status !== 'closed' ? <MessagePanel reportId={ticket.report_id} onDone={reload} /> : null}
+          {!['closed','cancelled'].includes(ticket.status) ? <MessagePanel reportId={ticket.report_id} onDone={reload} /> : null}
         </>
       ) : null}
     </Screen>
@@ -129,6 +130,29 @@ function ConfirmPanel({ ticket, onDone }: { ticket: TicketWithPeople; onDone: ()
       )}
     </Card>
   );
+}
+
+function CancelPanel({ ticket, onDone }: { ticket: TicketWithPeople; onDone: () => void }) {
+  const [open,setOpen] = useState(false);
+  const [note,setNote] = useState('');
+  const [error,setError] = useState<string | null>(null);
+  const [saving,setSaving] = useState(false);
+  const cancel = async () => {
+    if (saving) return;
+    if (note.trim().length < 3) { setError('Explain why the report is no longer needed.'); return; }
+    setSaving(true); setError(null);
+    try { await updateTicket({ reportId: ticket.report_id, expectedUpdatedAt: ticket.updated_at, status: 'cancelled', note }); onDone(); }
+    catch(err) { setError(friendlyError(err)); } finally { setSaving(false); }
+  };
+  return <Card style={styles.buttons}>
+    {!open ? <Button label="Cancel this report" variant="secondary" onPress={() => setOpen(true)} /> : <>
+      <AppText variant="caption">Cancellation keeps the report history. This action cannot be undone.</AppText>
+      <TextField label="Cancellation reason" value={note} onChangeText={setNote} multiline maxLength={500} />
+      {error ? <ErrorMessage message={error} /> : null}
+      <Button label="Confirm cancellation" onPress={cancel} loading={saving} />
+      <Button label="Keep report" variant="secondary" onPress={() => setOpen(false)} disabled={saving} />
+    </>}
+  </Card>;
 }
 
 function MessagePanel({ reportId, onDone }: { reportId: number; onDone: () => void }) {

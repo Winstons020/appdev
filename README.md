@@ -46,7 +46,7 @@ Status changes and notifications update live, without refreshing the page.
 In the Supabase dashboard, open **SQL Editor**. For each file below: open a new query, paste the
 whole file, click **Run**.
 
-1. Every file in `supabase/migrations/`, **in number order** (`0001` to `0011`).
+1. Every file in `supabase/migrations/`, **in number order** (`0001` to `0012`).
    Each one should say "Success. No rows returned".
 2. `supabase/seed.sql`: stores, the 8 demo logins, 12 tickets with history, 4 announcements and notifications.
 3. `supabase/tests/rls_tests.sql`: a table with one row per test. **Every row should say PASS.**

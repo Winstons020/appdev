@@ -6,7 +6,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Role = 'tenant' | 'admin' | 'technician' | 'management';
 export type IssueCategory = 'Air conditioner' | 'Lighting' | 'Plumbing' | 'Electrical' | 'Door / lock' | 'Other';
 export type Priority = 'Low' | 'Medium' | 'High';
-export type TicketStatus = 'pending' | 'assigned' | 'in_progress' | 'completed' | 'closed' | 'reopened';
+export type TicketStatus = 'pending' | 'assigned' | 'in_progress' | 'completed' | 'closed' | 'reopened' | 'on_hold' | 'cancelled';
 export type AnnouncementType = 'Important' | 'Event' | 'General';
 export type NotificationType = 'status_change' | 'assignment' | 'announcement';
 
@@ -222,6 +222,10 @@ export type Database = {
       send_tenant_message: {
         Args: { p_report_id: number; p_note: string };
         Returns: undefined;
+      };
+      update_ticket_workflow: {
+        Args: { p_report_id: number; p_status: TicketStatus; p_expected_updated_at: string; p_handled_by?: string | null; p_note?: string | null; p_priority?: Priority | null };
+        Returns: MaintenanceReportRow;
       };
       get_dashboard_stats: {
         Args: Record<string, never>;

@@ -51,3 +51,9 @@
 - Admin form detects a changed timestamp while editing and offers a review/reset action that preserves the note.
 - Migration 0011 fixes first-response calculation (notes no longer count as assignment) and enforces technician repair notes.
 - Still requires live verification of SQL, API, typecheck, lint, Vercel build, browser and native accessibility. Existing test cases that completed technician jobs without notes may need updated expected outcomes.
+
+## Fourth pass
+- Pending tenant cancellation with reason; helpdesk cancellation of active jobs; technician hold/resume and helpdesk hold handling.
+- Priority changes require helpdesk reason and never extend the original SLA target. Holds do not pause SLA.
+- Cancelled reports remain in history and are excluded from open counts and SLA breaches. Messages to cancelled reports are blocked.
+- Staff updates notify all tenant accounts in the store. Migration 0012 required. No live tests executed.

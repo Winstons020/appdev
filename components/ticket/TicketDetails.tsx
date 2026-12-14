@@ -34,7 +34,7 @@ export function TicketSummary({ ticket, viewerRole }: Omit<Props, 'history'>) {
         </AppText>
         <StatusChip status={ticket.status} />
       </View>
-      <ProgressSteps status={ticket.status} />
+      {ticket.status !== 'cancelled' ? <ProgressSteps status={ticket.status} /> : <AppText variant="caption">Cancelled. See updates for the reason.</AppText>}
     </Card>
   );
 }

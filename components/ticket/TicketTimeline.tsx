@@ -14,6 +14,8 @@ const defaultTitle: Record<TicketStatus, string> = {
   completed: 'Marked as fixed',
   closed: 'Fix confirmed by the store',
   reopened: 'Reopened by the store',
+  on_hold: 'Repair put on hold',
+  cancelled: 'Report cancelled',
 };
 
 // Newest update first. The note written by staff is the title when there is one.
