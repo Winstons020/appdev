@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/Button';
 import { AppText } from '@/components/AppText';
 import { getPhotoUrl } from '@/lib/tickets';
 import { colors, radius, spacing } from '@/theme';
@@ -11,7 +12,10 @@ export function TicketPhoto({ path }: { path: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setFailed(false);
+    setUrl(null);
     let active = true;
     getPhotoUrl(path)
       .then((signed) => active && setUrl(signed))
@@ -19,13 +23,14 @@ export function TicketPhoto({ path }: { path: string }) {
     return () => {
       active = false;
     };
-  }, [path]);
+  }, [path, attempt]);
 
   if (failed) {
     return (
       <View style={[styles.frame, styles.center]}>
         <Feather name="image" size={20} color={colors.textSecondary} />
         <AppText variant="caption">Could not load the photo.</AppText>
+        <Button label="Retry photo" variant="secondary" onPress={() => setAttempt(n => n + 1)} />
       </View>
     );
   }
@@ -40,7 +45,7 @@ export function TicketPhoto({ path }: { path: string }) {
     <Image
       source={{ uri: url }}
       style={styles.frame}
-      resizeMode="cover"
+      resizeMode="contain"
       accessibilityLabel="Photo from the tenant"
       onError={() => setFailed(true)}
     />

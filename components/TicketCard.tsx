@@ -61,7 +61,7 @@ export function TicketCard({ ticket, onPress, variant = 'tenant' }: Props) {
             #{ticket.ticket_number} · {ticket.priority} ·{' '}
             {isOpen(ticket)
               ? dueText(ticket.sla_due_at)
-              : `Finished ${formatDate(ticket.completed_at ?? ticket.updated_at)}`}
+              : `${ticket.status === 'cancelled' ? 'Cancelled' : 'Finished'} ${formatDate(ticket.completed_at ?? ticket.updated_at)}`}
           </AppText>
         )}
         {overdue ? <Pill label="Overdue" tone="red" /> : null}
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: '#FAFAFB' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  bottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, flexWrap: 'wrap' },
   flex: { flex: 1 },
 });

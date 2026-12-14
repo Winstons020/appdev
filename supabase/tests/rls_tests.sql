@@ -230,7 +230,7 @@ begin
     r := r || tests.check('Storage: tenant B cannot see the tenant A photo', 'rows=0',
       format($q$select 1 from storage.objects where bucket_id = 'ticket-photos' and name = '%s/test.jpg'$q$, store_a));
     perform tests.login(tech_2);
-    r := r || tests.check('Storage: staff can see ticket photos', 'rows=1',
+    r := r || tests.check('Storage: unassigned technician cannot see ticket photos', 'rows=0',
       format($q$select 1 from storage.objects where bucket_id = 'ticket-photos' and name = '%s/test.jpg'$q$, store_a));
 
     -- Logged out

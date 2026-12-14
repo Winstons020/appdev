@@ -4,13 +4,13 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const d = new Date(new Date(iso).getTime() + 7 * 3600000);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
 export function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  return `${formatDate(iso)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const d = new Date(new Date(iso).getTime() + 7 * 3600000);
+  return `${formatDate(iso)}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} WIB`;
 }
 
 // "5 min", "3 h", "2 days"
@@ -29,7 +29,7 @@ export function formatTimeAgo(iso: string): string {
 }
 
 export function greeting(now = new Date()): string {
-  const hour = now.getHours();
+  const hour = new Date(now.getTime() + 7 * 3600000).getUTCHours();
   if (hour < 11) return 'Good morning';
   if (hour < 15) return 'Good afternoon';
   if (hour < 18) return 'Good evening';

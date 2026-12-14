@@ -70,7 +70,7 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
   const save = async (delay = false) => {
     setError(null);
     if ((delay || next === 'completed' || ticket.status === 'on_hold') && note.trim().length < 3) {
-      setError(delay ? 'Explain the delay and expected next step.' : 'Describe the repair before completing this job.');
+      setError(delay ? 'Explain the delay and expected next step.' : ticket.status === 'on_hold' ? 'Explain why work can resume.' : 'Describe the repair before completing this job.');
       return;
     }
     setSaving(true);
@@ -88,7 +88,7 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
   return (
     <Card style={styles.panel}>
       <TextField
-        label={next === 'completed' ? 'Repair details (required)' : 'Note for the store (optional)'}
+        label={ticket.status === 'on_hold' ? 'Reason for resuming (required)' : next === 'completed' ? 'Repair details (required)' : 'Note for the store (optional)'}
         placeholder={
           next === 'in_progress' ? 'For example: On my way, about 15 minutes.' : 'For example: Replaced the filter.'
         }

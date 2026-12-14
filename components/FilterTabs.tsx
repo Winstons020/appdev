@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   scroller: { flexGrow: 0 },
   row: { gap: spacing.sm, alignItems: 'center' },
   tab: {
-    minHeight: layout.minTouch - 6,
+    minHeight: layout.minTouch,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
     borderWidth: 1,

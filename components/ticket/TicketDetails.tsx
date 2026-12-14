@@ -61,11 +61,11 @@ export function TicketInfo({ ticket, viewerRole }: Omit<Props, 'history'>) {
           }
         />
         <Field
-          label={isOpen(ticket) ? 'Target time' : 'Finished'}
+          label={ticket.status === 'cancelled' ? 'Cancelled' : isOpen(ticket) ? 'Target time' : 'Finished'}
           value={
             isOpen(ticket)
               ? `${formatDateTime(ticket.sla_due_at)} (${dueText(ticket.sla_due_at)})`
-              : formatDateTime(ticket.completed_at ?? ticket.updated_at)
+              : formatDateTime(ticket.status === 'cancelled' ? ticket.updated_at : ticket.completed_at ?? ticket.updated_at)
           }
           color={overdue ? colors.danger : undefined}
         />

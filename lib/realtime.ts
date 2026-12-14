@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { AppState } from 'react-native';
 import { supabase } from '@/lib/supabase';
 
 type Table = 'maintenance_reports' | 'report_updates' | 'notifications' | 'announcements';
@@ -18,8 +19,10 @@ export function useRealtime(tables: Table[], onChange: () => void, filter?: stri
         callback.current(),
       );
     }
-    channel.subscribe();
+    channel.subscribe(status => { if (status === 'SUBSCRIBED') callback.current(); });
+    const appState = AppState.addEventListener('change', state => { if (state === 'active') callback.current(); });
     return () => {
+      appState.remove();
       void supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -57,3 +57,9 @@
 - Priority changes require helpdesk reason and never extend the original SLA target. Holds do not pause SLA.
 - Cancelled reports remain in history and are excluded from open counts and SLA breaches. Messages to cancelled reports are blocked.
 - Staff updates notify all tenant accounts in the store. Migration 0012 required. No live tests executed.
+
+## Fifth pass
+- Restrict technician access to assigned report photos; update regression expectation.
+- Photo retry and uncropped evidence, WIB timestamps, refresh after reconnect or foreground, safe-area padding and larger filter targets.
+- Similar report hints based on same store, category and exact normalized location; does not prevent legitimate new reports.
+- APK build profile and native identifiers configured; binary not compiled.

@@ -17,7 +17,7 @@ type Props = {
 // Page wrapper: safe area at the top, page padding, and a max width on desktop.
 export function Screen({ children, scroll = true, background = colors.background, scrollRef }: Props) {
   const insets = useSafeAreaInsets();
-  const padding = { paddingTop: insets.top + spacing.lg };
+  const padding = { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl };
 
   if (!scroll) {
     return <View style={[styles.fill, { backgroundColor: background }, padding, styles.content]}>{children}</View>;
@@ -27,7 +27,7 @@ export function Screen({ children, scroll = true, background = colors.background
     <ScrollView
       ref={scrollRef}
       style={[styles.fill, { backgroundColor: background }]}
-      contentContainerStyle={[padding, styles.content, styles.scrollContent]}
+      contentContainerStyle={[styles.content, styles.scrollContent, padding]}
       keyboardShouldPersistTaps="handled"
       // Lets keyboard users focus and scroll pages that have no buttons (web).
       tabIndex={0}

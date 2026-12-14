@@ -14,8 +14,9 @@ import { TextField } from '@/components/TextField';
 import { useProfile } from '@/lib/auth-context';
 import { friendlyError } from '@/lib/errors';
 import type { PickedPhoto } from '@/lib/photo';
-import { CATEGORIES, PRIORITIES, createTicket, uploadTicketPhoto } from '@/lib/tickets';
+import { CATEGORIES, PRIORITIES, createTicket, listTickets, uploadTicketPhoto, type TicketWithPeople } from '@/lib/tickets';
 import { listInWords, useFieldJump } from '@/lib/use-field-jump';
+import { Card } from '@/components/Card';
 import { spacing } from '@/theme';
 import type { IssueCategory, Priority } from '@/types/database';
 
@@ -44,6 +45,9 @@ export default function NewTicketScreen() {
   const [location, setLocation] = useState(restoreDraft?.location ?? '');
   const [description, setDescription] = useState(restoreDraft?.description ?? '');
   const [priority, setPriority] = useState<Priority>(restoreDraft?.priority ?? 'Medium');
+  const [existing, setExisting] = useState<TicketWithPeople[]>([]);
+  useEffect(() => { let active = true; listTickets().then(rows => { if (active) setExisting(rows); }).catch(() => {}); return () => { active = false; }; }, []);
+  const similar = existing.filter(t => t.issue_category === category && !['closed','cancelled'].includes(t.status) && location.trim().length >= 2 && t.location.trim().toLowerCase() === location.trim().toLowerCase()).slice(0,3);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   // Remember the uploaded photo, so a retry after a failed save does not upload it twice.
   const [uploaded, setUploaded] = useState<{ uri: string; path: string } | null>(null);
@@ -158,6 +162,11 @@ export default function NewTicketScreen() {
           maxLength={80}
         />
       </View>
+      {similar.length > 0 ? <Card>
+        <AppText variant="bodyStrong">Similar reports in your store</AppText>
+        <AppText variant="caption">Check whether the issue is already reported. You can still submit if it is a different problem.</AppText>
+        {similar.map(t => <Button key={t.report_id} variant="secondary" label={t.ticket_number + ' · ' + t.title} onPress={() => router.push(`/tenant/tickets/${t.report_id}`)} />)}
+      </Card> : null}
       <View {...track('description')}>
         <TextField
           label="Describe the problem"
