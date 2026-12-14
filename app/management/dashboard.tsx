@@ -42,7 +42,7 @@ export default function DashboardScreen() {
       {data ? (
         <>
           <View style={[styles.tiles, wide && styles.tilesWide]}>
-            <Tile label="Open tickets" value={String(openTotal)} note="Not yet closed by the store" />
+            <Tile label="Open tickets" value={String(openTotal)} note="All dates, including repairs awaiting confirmation" />
             <Tile
               label="SLA breaches"
               value={String(data.sla_breaches)}
@@ -52,7 +52,7 @@ export default function DashboardScreen() {
             <Tile
               label="Average first response"
               value={hours(data.avg_first_response_hours)}
-              note="Report sent to technician assigned"
+              note="Report submitted to first assignment"
             />
             <Tile
               label="Average time to fix"

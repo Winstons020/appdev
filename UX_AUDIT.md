@@ -42,3 +42,12 @@
 - Tenant messages appear in report history; closed reports remain closed.
 - New tests required: same request key twice returns one report; concurrent status edit rejected; cross-store message denied; closed message denied; valid message notifies helpdesk; delay preserves status. Not executed here.
 - Apply migrations 0009 and 0010 before deploying this branch. No live database changes made.
+
+## Third implementation pass
+- Tenant home highlights all reports awaiting confirmation.
+- Staff search now includes issue, category and location; all, overdue and awaiting confirmation views.
+- Ticket list reads beyond the default API row cap in 200-row pages (still not virtualized).
+- Web form text and request reference are restored within the same browser tab; photos are not persisted. Not a native offline queue.
+- Admin form detects a changed timestamp while editing and offers a review/reset action that preserves the note.
+- Migration 0011 fixes first-response calculation (notes no longer count as assignment) and enforces technician repair notes.
+- Still requires live verification of SQL, API, typecheck, lint, Vercel build, browser and native accessibility. Existing test cases that completed technician jobs without notes may need updated expected outcomes.

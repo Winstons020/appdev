@@ -98,6 +98,7 @@ function UpdateForm({
   onSaved: () => void;
 }) {
   const options = [ticket.status, ...nextStatuses(ticket.status, 'admin')];
+  const [expectedUpdatedAt, setExpectedUpdatedAt] = useState(ticket.updated_at);
   const [status, setStatus] = useState<TicketStatus>(ticket.status);
   const [technicianId, setTechnicianId] = useState<string | null>(ticket.handled_by);
   const [note, setNote] = useState('');
@@ -118,6 +119,11 @@ function UpdateForm({
   const finished = ticket.status === 'completed' || ticket.status === 'closed';
 
   const handleSave = async () => {
+    if (saving) return;
+    if (ticket.updated_at !== expectedUpdatedAt) {
+      setFormError('This report changed. Review the latest status and choose Review latest details before saving.');
+      return;
+    }
     setFormError(null);
     setTechnicianError(null);
     const technicianChanged = canChooseTechnician && technicianId !== ticket.handled_by;
@@ -135,7 +141,7 @@ function UpdateForm({
     try {
       await updateTicket({
         reportId: ticket.report_id,
-        expectedUpdatedAt: ticket.updated_at,
+        expectedUpdatedAt,
         status,
         technicianId: technicianChanged ? technicianId : null,
         note,
@@ -190,6 +196,14 @@ function UpdateForm({
         maxLength={500}
       />
 
+      {ticket.updated_at !== expectedUpdatedAt ? (
+        <Button label="Review latest details" variant="secondary" onPress={() => {
+          setExpectedUpdatedAt(ticket.updated_at);
+          setStatus(ticket.status);
+          setTechnicianId(ticket.handled_by);
+          setFormError(null);
+        }} />
+      ) : null}
       {formError ? <ErrorMessage message={formError} /> : null}
       <Button label="Save changes" onPress={handleSave} loading={saving} />
     </Card>

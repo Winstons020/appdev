@@ -37,6 +37,7 @@ export default function TenantHomeScreen() {
   const count = (group: ReturnType<typeof statusGroup>) =>
     tickets.filter((t) => statusGroup(t.status) === group).length;
   const latest = data?.announcements[0];
+  const awaiting = tickets.filter((t) => t.status === 'completed');
 
   return (
     <Screen>
@@ -81,6 +82,24 @@ export default function TenantHomeScreen() {
             ]}
           />
 
+          {awaiting.length > 0 ? (
+            <>
+              <SectionHeader title="Action required: check repairs" />
+              <Card style={styles.list}>
+                {awaiting.map((ticket, index) => (
+                  <Pressable key={ticket.report_id} accessibilityRole="button"
+                    onPress={() => router.push(`/tenant/tickets/${ticket.report_id}`)}
+                    style={[styles.row, index > 0 && styles.rowDivider]}>
+                    <View style={styles.flex}>
+                      <AppText variant="label">{ticket.title}</AppText>
+                      <AppText variant="caption">{ticket.ticket_number} · Confirm fix or reopen</AppText>
+                    </View>
+                    <Feather name="chevron-right" size={20} color={colors.accent} />
+                  </Pressable>
+                ))}
+              </Card>
+            </>
+          ) : null}
           <SectionHeader title="Recent reports" onSeeAll={() => router.navigate('/tenant/tickets')} />
           {tickets.length === 0 ? (
             <Card>

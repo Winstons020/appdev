@@ -31,12 +31,15 @@ const TICKET_SELECT = `*,
 
 // RLS decides which tickets come back: own store, own jobs, or all for staff.
 export async function listTickets(): Promise<TicketWithPeople[]> {
-  const { data, error } = await supabase
-    .from('maintenance_reports')
-    .select(TICKET_SELECT)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return data;
+  const tickets: TicketWithPeople[] = [];
+  const pageSize = 200;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from('maintenance_reports').select(TICKET_SELECT)
+      .order('report_id', { ascending: false }).range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    tickets.push(...data);
+    if (data.length < pageSize) return tickets;
+  }
 }
 
 export async function getTicket(reportId: number): Promise<TicketWithPeople | null> {
@@ -117,7 +120,9 @@ export async function createTicket(ticket: NewTicket, photoPath: string | null, 
     .single();
   if (error) {
     if (error.code === '23505') {
-      const existing = await supabase.from('maintenance_reports').select('report_id').eq('request_key', requestKey).maybeSingle();
+      const user = await supabase.auth.getUser();
+      if (user.error || !user.data.user) throw error;
+      const existing = await supabase.from('maintenance_reports').select('report_id').eq('reported_by', user.data.user.id).eq('request_key', requestKey).maybeSingle();
       if (!existing.error && existing.data) return existing.data.report_id;
     }
     throw error;
