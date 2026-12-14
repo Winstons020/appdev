@@ -67,14 +67,20 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
     );
   }
 
-  const save = async () => {
+  const save = async (delay = false) => {
     setError(null);
+    if ((delay || next === 'completed') && note.trim().length < 3) {
+      setError(delay ? 'Explain the delay and expected next step.' : 'Describe the repair before completing this job.');
+      return;
+    }
     setSaving(true);
     try {
-      await updateTicket({ reportId: ticket.report_id, status: next, note });
+      await updateTicket({ reportId: ticket.report_id, expectedUpdatedAt: ticket.updated_at, status: delay ? ticket.status : next, note: delay ? 'Delay: ' + note.trim().slice(0, 493) : note });
+      setNote('');
       onSaved();
     } catch (err) {
       setError(friendlyError(err));
+    } finally {
       setSaving(false);
     }
   };
@@ -82,7 +88,7 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
   return (
     <Card style={styles.panel}>
       <TextField
-        label="Note for the store (optional)"
+        label={next === 'completed' ? 'Repair details (required)' : 'Note for the store (optional)'}
         placeholder={
           next === 'in_progress' ? 'For example: On my way, about 15 minutes.' : 'For example: Replaced the filter.'
         }
@@ -92,7 +98,8 @@ function JobActions({ ticket, onSaved }: { ticket: TicketWithPeople; onSaved: ()
         maxLength={500}
       />
       {error ? <ErrorMessage message={error} /> : null}
-      <Button label={actionLabel[next]} onPress={save} loading={saving} />
+      <Button label={actionLabel[next]} onPress={() => save()} loading={saving} />
+      <Button label="Report delay" variant="secondary" onPress={() => save(true)} disabled={saving} />
     </Card>
   );
 }

@@ -14,7 +14,7 @@ import { TicketInfo, TicketSummary, TicketUpdates } from '@/components/ticket/Ti
 import { friendlyError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { useRealtime } from '@/lib/realtime';
-import { getTicket, getTicketHistory, updateTicket, type TicketWithPeople } from '@/lib/tickets';
+import { getTicket, getTicketHistory, sendTenantMessage, updateTicket, type TicketWithPeople } from '@/lib/tickets';
 import { useLoader } from '@/lib/use-loader';
 import { colors, spacing } from '@/theme';
 
@@ -41,6 +41,7 @@ export default function TenantTicketScreen() {
           <ConfirmPanel key={ticket.status} ticket={ticket} onDone={reload} />
           <TicketInfo ticket={ticket} viewerRole="tenant" />
           <TicketUpdates history={data.history} viewerRole="tenant" />
+          {ticket.status !== 'closed' ? <MessagePanel reportId={ticket.report_id} onDone={reload} /> : null}
         </>
       ) : null}
     </Screen>
@@ -84,7 +85,7 @@ function ConfirmPanel({ ticket, onDone }: { ticket: TicketWithPeople; onDone: ()
     setError(null);
     setSaving(status);
     try {
-      await updateTicket({ reportId: ticket.report_id, status, note: status === 'reopened' ? note : undefined });
+      await updateTicket({ reportId: ticket.report_id, expectedUpdatedAt: ticket.updated_at, status, note: status === 'reopened' ? note : undefined });
       onDone();
     } catch (err) {
       setError(friendlyError(err));
@@ -126,6 +127,39 @@ function ConfirmPanel({ ticket, onDone }: { ticket: TicketWithPeople; onDone: ()
           <Button label="Cancel" variant="secondary" onPress={() => setMode('ask')} disabled={saving !== null} />
         </View>
       )}
+    </Card>
+  );
+}
+
+function MessagePanel({ reportId, onDone }: { reportId: number; onDone: () => void }) {
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const send = async () => {
+    if (saving) return;
+    setError(null);
+    if (message.trim().length < 3) {
+      setError('Write at least 3 characters.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await sendTenantMessage(reportId, message);
+      setMessage('');
+      onDone();
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Card style={styles.buttons}>
+      <AppText variant="bodyStrong">Message Tenant Relations</AppText>
+      <TextField label="Your message" value={message} onChangeText={setMessage} multiline maxLength={500}
+        placeholder="Ask for an update or share additional details." />
+      {error ? <ErrorMessage message={error} /> : null}
+      <Button label="Send message" onPress={send} loading={saving} />
     </Card>
   );
 }

@@ -135,6 +135,7 @@ function UpdateForm({
     try {
       await updateTicket({
         reportId: ticket.report_id,
+        expectedUpdatedAt: ticket.updated_at,
         status,
         technicianId: technicianChanged ? technicianId : null,
         note,

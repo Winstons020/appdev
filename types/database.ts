@@ -31,6 +31,7 @@ type UserRow = {
 type MaintenanceReportRow = {
   report_id: number;
   ticket_number: string;
+  request_key: string | null;
   store_id: number;
   reported_by: string;
   handled_by: string | null;
@@ -116,6 +117,7 @@ export type Database = {
         // Only these columns may be sent. The database fills in the rest.
         Insert: Pick<MaintenanceReportRow, 'issue_category' | 'title' | 'location' | 'description' | 'priority'> & {
           photo_url?: string | null;
+          request_key?: string;
         };
         // Status changes go through the update_ticket function, never a direct update.
         Update: never;
@@ -212,6 +214,14 @@ export type Database = {
       update_ticket: {
         Args: { p_report_id: number; p_status: TicketStatus; p_handled_by?: string | null; p_note?: string | null };
         Returns: MaintenanceReportRow;
+      };
+      update_ticket_checked: {
+        Args: { p_report_id: number; p_status: TicketStatus; p_expected_updated_at: string; p_handled_by?: string | null; p_note?: string | null };
+        Returns: MaintenanceReportRow;
+      };
+      send_tenant_message: {
+        Args: { p_report_id: number; p_note: string };
+        Returns: undefined;
       };
       get_dashboard_stats: {
         Args: Record<string, never>;

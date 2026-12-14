@@ -76,13 +76,20 @@ export async function updateTicket(params: {
   status: TicketStatus;
   technicianId?: string | null;
   note?: string;
+  expectedUpdatedAt: string;
 }): Promise<void> {
-  const { error } = await supabase.rpc('update_ticket', {
+  const { error } = await supabase.rpc('update_ticket_checked', {
+    p_expected_updated_at: params.expectedUpdatedAt,
     p_report_id: params.reportId,
     p_status: params.status,
     p_handled_by: params.technicianId ?? null,
     p_note: params.note?.trim() || null,
   });
+  if (error) throw error;
+}
+
+export async function sendTenantMessage(reportId: number, note: string): Promise<void> {
+  const { error } = await supabase.rpc('send_tenant_message', { p_report_id: reportId, p_note: note.trim() });
   if (error) throw error;
 }
 
@@ -94,7 +101,7 @@ export type NewTicket = {
   priority: Priority;
 };
 
-export async function createTicket(ticket: NewTicket, photoPath: string | null): Promise<number> {
+export async function createTicket(ticket: NewTicket, photoPath: string | null, requestKey: string): Promise<number> {
   const { data, error } = await supabase
     .from('maintenance_reports')
     .insert({
@@ -104,10 +111,17 @@ export async function createTicket(ticket: NewTicket, photoPath: string | null):
       description: ticket.description.trim(),
       priority: ticket.priority,
       photo_url: photoPath,
+      request_key: requestKey,
     })
     .select('report_id')
     .single();
-  if (error) throw error;
+  if (error) {
+    if (error.code === '23505') {
+      const existing = await supabase.from('maintenance_reports').select('report_id').eq('request_key', requestKey).maybeSingle();
+      if (!existing.error && existing.data) return existing.data.report_id;
+    }
+    throw error;
+  }
   return data.report_id;
 }
 

@@ -33,3 +33,12 @@
 - Announcement correction, expiry, audience targeting and duplicate publishing.
 - Accessibility manual keyboard/screen-reader tests, localization and real device testing.
 - No production database changes or live tests performed in this audit. Apply migration on a test database before production.
+
+## Second implementation pass
+- Migration 0010 adds per-reporter unique request keys, checked update RPC, and tenant messages with role/store enforcement and notification fan-out.
+- All three ticket update screens now submit the observed timestamp; conflicts are rejected by the database.
+- Tenant submission retries use the same key for the lifetime of the form. Reopening the form or a different employee reporting the same issue still requires duplicate review.
+- Technician delay notes and mandatory repair details in the UI; delay is not a separate status and does not change SLA.
+- Tenant messages appear in report history; closed reports remain closed.
+- New tests required: same request key twice returns one report; concurrent status edit rejected; cross-store message denied; closed message denied; valid message notifies helpdesk; delay preserves status. Not executed here.
+- Apply migrations 0009 and 0010 before deploying this branch. No live database changes made.

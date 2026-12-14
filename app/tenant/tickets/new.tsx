@@ -44,6 +44,7 @@ export default function NewTicketScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false);
+  const requestKey = useRef(Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2));
   const { scrollRef, track, jumpTo } = useFieldJump<Field>();
   const missing = FIELD_ORDER.filter((field) => errors[field]);
 
@@ -99,10 +100,11 @@ export default function NewTicketScreen() {
       const reportId = await createTicket(
         { issue_category: category, title, location, description, priority },
         photoPath,
+        requestKey.current,
       );
       router.replace(`/tenant/tickets/${reportId}`);
     } catch (error) {
-      setFormError(`${friendlyError(error)} Your answers are kept. If the connection dropped during submission, check My Reports before retrying to avoid duplicates.`);
+      setFormError(`${friendlyError(error)} Your answers are kept. You can retry this submission safely; it uses the same request reference.`);
       submitting.current = false;
       setSaving(false);
     }
