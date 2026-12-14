@@ -8,7 +8,7 @@ import { getPhotoUrl } from '@/lib/tickets';
 import { colors, radius, spacing } from '@/theme';
 
 // Render with key={path} so a different photo starts fresh.
-export function TicketPhoto({ path }: { path: string }) {
+export function TicketPhoto({ path, label = 'Photo from the tenant' }: { path: string; label?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -46,7 +46,7 @@ export function TicketPhoto({ path }: { path: string }) {
       source={{ uri: url }}
       style={styles.frame}
       resizeMode="contain"
-      accessibilityLabel="Photo from the tenant"
+      accessibilityLabel={label}
       onError={() => setFailed(true)}
     />
   );

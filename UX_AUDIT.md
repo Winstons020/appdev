@@ -63,3 +63,6 @@
 - Photo retry and uncropped evidence, WIB timestamps, refresh after reconnect or foreground, safe-area padding and larger filter targets.
 - Similar report hints based on same store, category and exact normalized location; does not prevent legitimate new reports.
 - APK build profile and native identifiers configured; binary not compiled.
+
+## Sixth pass
+- Optional repair evidence uploaded by the assigned technician; separate photo label for tenants. Reopening clears the current evidence pointer (prior files are not automatically removed). Native text draft persistence uses existing SQLite localStorage; no automatic offline upload queue. Requires migration 0014. Failed evidence uploads may be retried or removed; orphan cleanup remains future work.

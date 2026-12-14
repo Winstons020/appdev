@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -36,7 +36,7 @@ export default function NewTicketScreen() {
   const draftKey = 'tenantcare-draft-v1-' + profile.user_id;
   const [restoreDraft] = useState(() => {
     try {
-      const raw = globalThis.sessionStorage?.getItem(draftKey);
+      const raw = (Platform.OS === 'web' ? globalThis.sessionStorage : globalThis.localStorage)?.getItem(draftKey);
       return raw ? JSON.parse(raw) as { category: IssueCategory | null; title: string; location: string; description: string; priority: Priority; requestKey: string } : null;
     } catch { return null; }
   });
@@ -132,7 +132,7 @@ export default function NewTicketScreen() {
       <ScreenHeader title="New maintenance report" backTo="/tenant/tickets" />
 
       <AppText variant="caption">For fire, smoke, electrical danger, flooding or an immediate safety risk, alert mall security or Tenant Relations immediately. Do not wait for this maintenance report to be answered.</AppText>
-      {restoreDraft ? <AppText variant="caption">Draft restored from this browser tab. Please add your photo again if needed.</AppText> : null}
+      {restoreDraft ? <AppText variant="caption">Draft restored on this device. Please add your photo again if needed.</AppText> : null}
       <View {...track('category')}>
         <ChoiceChips
           label="Issue category"

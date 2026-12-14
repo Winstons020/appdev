@@ -41,6 +41,7 @@ type MaintenanceReportRow = {
   description: string;
   priority: Priority;
   photo_url: string | null;
+  repair_photo_url: string | null;
   status: TicketStatus;
   sla_due_at: string;
   created_at: string;
@@ -227,6 +228,7 @@ export type Database = {
         Args: { p_report_id: number; p_status: TicketStatus; p_expected_updated_at: string; p_handled_by?: string | null; p_note?: string | null; p_priority?: Priority | null };
         Returns: MaintenanceReportRow;
       };
+      complete_with_evidence: { Args: { p_report_id: number; p_expected_updated_at: string; p_note: string; p_photo: string }; Returns: MaintenanceReportRow };
       get_dashboard_stats: {
         Args: Record<string, never>;
         Returns: DashboardStats;

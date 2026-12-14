@@ -79,7 +79,8 @@ export function TicketInfo({ ticket, viewerRole }: Omit<Props, 'history'>) {
         <AppText variant="body">{ticket.description}</AppText>
       </View>
 
-      {ticket.photo_url ? <TicketPhoto key={ticket.photo_url} path={ticket.photo_url} /> : null}
+      {ticket.photo_url ? <><AppText variant="label">Reported problem</AppText><TicketPhoto key={ticket.photo_url} path={ticket.photo_url} /></> : null}
+      {ticket.repair_photo_url ? <><AppText variant="label">Repair evidence</AppText><TicketPhoto key={ticket.repair_photo_url} path={ticket.repair_photo_url} label="Repair evidence" /></> : null}
     </Card>
   );
 }

@@ -147,3 +147,14 @@ export async function getPhotoUrl(path: string): Promise<string> {
   if (error) throw error;
   return data.signedUrl;
 }
+
+export async function completeWithEvidence(reportId:number, expectedUpdatedAt:string, note:string, jpegBase64:string):Promise<void> {
+ const {data,error}=await supabase.auth.getUser();
+ if(error || !data.user) throw error ?? new Error('Sign in again.');
+ const path=`repair/${reportId}/${data.user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`;
+ const bytes=Uint8Array.from(atob(jpegBase64),c=>c.charCodeAt(0));
+ const uploaded=await supabase.storage.from(PHOTO_BUCKET).upload(path,bytes,{contentType:'image/jpeg'});
+ if(uploaded.error) throw uploaded.error;
+ const saved=await supabase.rpc('complete_with_evidence',{p_report_id:reportId,p_expected_updated_at:expectedUpdatedAt,p_note:note.trim(),p_photo:path});
+ if(saved.error) throw saved.error;
+}
