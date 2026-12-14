@@ -8,6 +8,8 @@ export const statusLabel: Record<TicketStatus, string> = {
   completed: 'Completed',
   closed: 'Closed',
   reopened: 'Reopened',
+  on_hold: 'On hold',
+  cancelled: 'Cancelled',
 };
 
 export const statusTone: Record<TicketStatus, keyof typeof statusColors> = {
@@ -17,6 +19,8 @@ export const statusTone: Record<TicketStatus, keyof typeof statusColors> = {
   completed: 'green',
   closed: 'green',
   reopened: 'red',
+  on_hold: 'amber',
+  cancelled: 'red',
 };
 
 // The design shows three stages. The six database statuses are grouped into them.
@@ -30,7 +34,7 @@ export const groupLabel: Record<StatusGroup, string> = {
 
 export function statusGroup(status: TicketStatus): StatusGroup {
   if (status === 'pending') return 'pending';
-  if (status === 'completed' || status === 'closed') return 'completed';
+  if (status === 'completed' || status === 'closed' || status === 'cancelled') return 'completed';
   return 'in_progress'; // assigned, in_progress, reopened
 }
 
@@ -61,13 +65,15 @@ export const compareNewestFirst = (a: Ticket, b: Ticket) =>
 // the database is the real check, this only decides which buttons to show.
 export function nextStatuses(status: TicketStatus, role: Role): TicketStatus[] {
   if (role === 'admin') {
-    if (status === 'pending' || status === 'reopened') return ['assigned'];
-    if (status === 'assigned') return ['in_progress'];
-    if (status === 'in_progress') return ['completed'];
+    if (status === 'pending' || status === 'reopened') return ['assigned', 'cancelled'];
+    if (status === 'assigned') return ['in_progress','on_hold','cancelled'];
+    if (status === 'in_progress') return ['completed','on_hold','cancelled'];
+    if (status === 'on_hold') return ['in_progress','cancelled'];
   }
   if (role === 'technician') {
     if (status === 'assigned') return ['in_progress'];
     if (status === 'in_progress') return ['completed'];
+    if (status === 'on_hold') return ['in_progress'];
   }
   if (role === 'tenant' && status === 'completed') return ['closed', 'reopened'];
   return [];

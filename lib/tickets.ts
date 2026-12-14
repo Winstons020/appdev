@@ -31,12 +31,15 @@ const TICKET_SELECT = `*,
 
 // RLS decides which tickets come back: own store, own jobs, or all for staff.
 export async function listTickets(): Promise<TicketWithPeople[]> {
-  const { data, error } = await supabase
-    .from('maintenance_reports')
-    .select(TICKET_SELECT)
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return data;
+  const tickets: TicketWithPeople[] = [];
+  const pageSize = 200;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from('maintenance_reports').select(TICKET_SELECT)
+      .order('report_id', { ascending: false }).range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    tickets.push(...data);
+    if (data.length < pageSize) return tickets;
+  }
 }
 
 export async function getTicket(reportId: number): Promise<TicketWithPeople | null> {
@@ -76,13 +79,22 @@ export async function updateTicket(params: {
   status: TicketStatus;
   technicianId?: string | null;
   note?: string;
+  expectedUpdatedAt: string;
+  priority?: Priority;
 }): Promise<void> {
-  const { error } = await supabase.rpc('update_ticket', {
+  const { error } = await supabase.rpc('update_ticket_workflow', {
+    p_priority: params.priority ?? null,
+    p_expected_updated_at: params.expectedUpdatedAt,
     p_report_id: params.reportId,
     p_status: params.status,
     p_handled_by: params.technicianId ?? null,
     p_note: params.note?.trim() || null,
   });
+  if (error) throw error;
+}
+
+export async function sendTenantMessage(reportId: number, note: string): Promise<void> {
+  const { error } = await supabase.rpc('send_tenant_message', { p_report_id: reportId, p_note: note.trim() });
   if (error) throw error;
 }
 
@@ -94,7 +106,7 @@ export type NewTicket = {
   priority: Priority;
 };
 
-export async function createTicket(ticket: NewTicket, photoPath: string | null): Promise<number> {
+export async function createTicket(ticket: NewTicket, photoPath: string | null, requestKey: string): Promise<number> {
   const { data, error } = await supabase
     .from('maintenance_reports')
     .insert({
@@ -104,10 +116,19 @@ export async function createTicket(ticket: NewTicket, photoPath: string | null):
       description: ticket.description.trim(),
       priority: ticket.priority,
       photo_url: photoPath,
+      request_key: requestKey,
     })
     .select('report_id')
     .single();
-  if (error) throw error;
+  if (error) {
+    if (error.code === '23505') {
+      const user = await supabase.auth.getUser();
+      if (user.error || !user.data.user) throw error;
+      const existing = await supabase.from('maintenance_reports').select('report_id').eq('reported_by', user.data.user.id).eq('request_key', requestKey).maybeSingle();
+      if (!existing.error && existing.data) return existing.data.report_id;
+    }
+    throw error;
+  }
   return data.report_id;
 }
 

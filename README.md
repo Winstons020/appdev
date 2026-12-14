@@ -46,7 +46,7 @@ Status changes and notifications update live, without refreshing the page.
 In the Supabase dashboard, open **SQL Editor**. For each file below: open a new query, paste the
 whole file, click **Run**.
 
-1. Every file in `supabase/migrations/`, **in number order** (`0001` to `0008`).
+1. Every file in `supabase/migrations/`, **in number order** (`0001` to `0012`).
    Each one should say "Success. No rows returned".
 2. `supabase/seed.sql`: stores, the 8 demo logins, 12 tickets with history, 4 announcements and notifications.
 3. `supabase/tests/rls_tests.sql`: a table with one row per test. **Every row should say PASS.**
@@ -116,6 +116,10 @@ emails per hour. The demo addresses are not real inboxes, so test this with your
 - **SLA targets** are in one place (`sla_hours()` in `0002_helpers.sql`): High 4 hours,
   Medium 24 hours, Low 72 hours.
 - Only the public (publishable) key is in the app. `.env` is not committed.
+
+## Upgrade an existing database
+
+Apply migrations `0009`, `0010` and `0011` in order on a test database before deploying the upgraded frontend. These are not applied automatically by Vercel. See UX_AUDIT.md for the pending acceptance checks.
 
 ## Testing
 
