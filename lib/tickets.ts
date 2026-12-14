@@ -22,7 +22,7 @@ export type TicketHistoryItem = TicketUpdate & {
   author: { full_name: string; role: UserProfile['role']; department: string | null } | null;
 };
 
-export type Technician = Pick<UserProfile, 'user_id' | 'full_name' | 'department'>;
+export type Technician = Pick<UserProfile, 'user_id' | 'full_name' | 'department'> & { activeJobs: number };
 
 const TICKET_SELECT = `*,
   store:stores(store_name, unit_location),
@@ -69,7 +69,8 @@ export async function listTechnicians(): Promise<Technician[]> {
     .eq('role', 'technician')
     .order('full_name');
   if (error) throw error;
-  return data;
+  const reports = await listTickets();
+  return data.map(t => ({...t, activeJobs: reports.filter(r => r.handled_by === t.user_id && ['assigned','in_progress','on_hold'].includes(r.status)).length}));
 }
 
 // All status changes go through one database function, which checks the rules,

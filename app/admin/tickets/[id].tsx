@@ -69,7 +69,7 @@ export default function UpdateTicketScreen() {
               </AppText>
             ) : null}
             <UpdateForm
-              key={`${ticket.status}-${ticket.handled_by}`}
+              key={ticket.report_id}
               ticket={ticket}
               technicians={data.technicians}
               onEdit={() => setJustSaved(false)}
@@ -189,12 +189,13 @@ function UpdateForm({
           value={technicianId}
           onChange={edit(setTechnicianId)}
           error={technicianError}
-          options={technicians.map((t) => ({ value: t.user_id, label: `${t.full_name} (${t.department ?? 'Staff'})` }))}
+          options={technicians.map((t) => ({ value: t.user_id, label: `${t.full_name} · ${t.activeJobs} active jobs (${t.department ?? 'Staff'})` }))}
         />
       ) : null}
 
       {!finished ? <RadioList label="Priority (explain changes below)" value={priority} onChange={edit(setPriority)}
         options={(['Low','Medium','High'] as Priority[]).map(value => ({value,label:value,tone: value === 'High' ? 'red' : 'blue'}))} /> : null}
+      {finished && ticket.status !== 'completed' ? <AppText variant="caption">No further repair action is needed.</AppText> : null}
       <TextField
         label="Message to tenant"
         placeholder="For example: Technician is coming in 30 minutes. Please keep the area clear."

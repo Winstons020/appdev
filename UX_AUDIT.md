@@ -66,3 +66,8 @@
 
 ## Sixth pass
 - Optional repair evidence uploaded by the assigned technician; separate photo label for tenants. Reopening clears the current evidence pointer (prior files are not automatically removed). Native text draft persistence uses existing SQLite localStorage; no automatic offline upload queue. Requires migration 0014. Failed evidence uploads may be retried or removed; orphan cleanup remains future work.
+
+## Seventh pass
+- Database cron checks every 15 minutes for due-soon, overdue, and 24-hour pending tenant confirmation notifications. Private deduplication log prevents repeat alerts per user and deadline. Overdue reports notify management as well as helpdesk and assigned staff. In-app notifications only, not OS push.
+- Repair photo guard verifies the uploaded object exists and belongs to the assigned report; explicitly denies null/unauthorized changes.
+- Technician assignment options show active job counts; admin draft is preserved across realtime status changes.
