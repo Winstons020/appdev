@@ -23,9 +23,13 @@ export async function pickPhoto(source: 'camera' | 'library'): Promise<PickedPho
   if (!asset) return null;
 
   const context = ImageManipulator.manipulate(asset.uri);
-  if (asset.width > MAX_PHOTO_WIDTH) {
+  const longestSide = Math.max(asset.width, asset.height);
+  if (longestSide > MAX_PHOTO_WIDTH) {
     // Both sides are given because the web version cannot work out the height by itself.
-    context.resize({ width: MAX_PHOTO_WIDTH, height: Math.round((asset.height * MAX_PHOTO_WIDTH) / asset.width) });
+    context.resize({
+      width: Math.max(1, Math.round(asset.width * MAX_PHOTO_WIDTH / longestSide)),
+      height: Math.max(1, Math.round(asset.height * MAX_PHOTO_WIDTH / longestSide)),
+    });
   }
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });

@@ -65,7 +65,7 @@ export default function UpdateTicketScreen() {
           <View style={[styles.stack, twoColumns && styles.column]}>
             {justSaved ? (
               <AppText variant="label" color={colors.accent} accessibilityRole="alert">
-                Saved. The tenant has been notified.
+                Changes saved.
               </AppText>
             ) : null}
             <UpdateForm
@@ -98,7 +98,7 @@ function UpdateForm({
   onSaved: () => void;
 }) {
   const options = [ticket.status, ...nextStatuses(ticket.status, 'admin')];
-  const [status, setStatus] = useState<TicketStatus>(options[1] ?? ticket.status);
+  const [status, setStatus] = useState<TicketStatus>(ticket.status);
   const [technicianId, setTechnicianId] = useState<string | null>(ticket.handled_by);
   const [note, setNote] = useState('');
   const [technicianError, setTechnicianError] = useState<string | null>(null);
@@ -122,7 +122,7 @@ function UpdateForm({
     setTechnicianError(null);
     const technicianChanged = canChooseTechnician && technicianId !== ticket.handled_by;
 
-    if (status === 'assigned' && !technicianId) {
+    if (canChooseTechnician && !technicianId) {
       setTechnicianError('Choose who will fix this.');
       return;
     }
@@ -190,7 +190,7 @@ function UpdateForm({
       />
 
       {formError ? <ErrorMessage message={formError} /> : null}
-      <Button label="Save and notify tenant" onPress={handleSave} loading={saving} />
+      <Button label="Save changes" onPress={handleSave} loading={saving} />
     </Card>
   );
 }

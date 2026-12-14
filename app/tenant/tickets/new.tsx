@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -42,6 +43,7 @@ export default function NewTicketScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   const { scrollRef, track, jumpTo } = useFieldJump<Field>();
   const missing = FIELD_ORDER.filter((field) => errors[field]);
 
@@ -60,6 +62,7 @@ export default function NewTicketScreen() {
   });
 
   const handleSubmit = async () => {
+    if (submitting.current) return;
     const nextErrors = validate();
     setErrors(nextErrors);
     setFormError(null);
@@ -69,7 +72,11 @@ export default function NewTicketScreen() {
       jumpTo(firstProblem);
       return;
     }
-    if (!category || !profile.store_id) return;
+    if (!category || !profile.store_id) {
+      setFormError('Your account is not linked to a store. Contact Tenant Relations before submitting.');
+      return;
+    }
+    submitting.current = true;
 
     setSaving(true);
     let photoPath: string | null = null;
@@ -83,6 +90,7 @@ export default function NewTicketScreen() {
       setFormError(
         `The photo could not be uploaded, so the report was not sent yet. ${friendlyError(error)} Tap Submit report to try again, or remove the photo.`,
       );
+      submitting.current = false;
       setSaving(false);
       return;
     }
@@ -94,7 +102,8 @@ export default function NewTicketScreen() {
       );
       router.replace(`/tenant/tickets/${reportId}`);
     } catch (error) {
-      setFormError(`${friendlyError(error)} Your answers are kept. Tap Submit report to try again.`);
+      setFormError(`${friendlyError(error)} Your answers are kept. If the connection dropped during submission, check My Reports before retrying to avoid duplicates.`);
+      submitting.current = false;
       setSaving(false);
     }
   };
@@ -103,6 +112,7 @@ export default function NewTicketScreen() {
     <Screen scrollRef={scrollRef}>
       <ScreenHeader title="New maintenance report" backTo="/tenant/tickets" />
 
+      <AppText variant="caption">For fire, smoke, electrical danger, flooding or an immediate safety risk, alert mall security or Tenant Relations immediately. Do not wait for this maintenance report to be answered.</AppText>
       <View {...track('category')}>
         <ChoiceChips
           label="Issue category"
@@ -144,7 +154,9 @@ export default function NewTicketScreen() {
         />
       </View>
       <SegmentedControl label="Priority" options={PRIORITIES} value={priority} onChange={setPriority} />
+      <AppText variant="caption">High: urgent operational disruption (target 4 hours). Medium: normal repair (24 hours). Low: minor issue (72 hours). Targets are not guaranteed response times.</AppText>
       <PhotoPicker value={photo} onChange={setPhoto} />
+      <AppText variant="caption">Photos are optional. Avoid including customers, payment details or other personal information.</AppText>
 
       {missing.length > 0 ? (
         <ErrorMessage
